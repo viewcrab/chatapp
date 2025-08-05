@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../api/common.api.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -14,8 +15,14 @@ class HomePage extends StatelessWidget {
           children: [
             const Text('这是应用的主页面'),
             ElevatedButton(
-              onPressed: () {
-                context.push('/settings'); //跳到下一页
+              onPressed: () async {
+                var res = await createUser(email: 'sss@qq.com', name: 'user');
+                print('结果');
+                print(res.toString());
+                if (res['status'] == 404) {
+                  print('----------失败');
+                }
+                // context.push('/settings'); //跳到下一页
                 // Navigator.pushNamed(context, '/settings',
                 //     arguments: {'userId': 12});
               },
