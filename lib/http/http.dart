@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 
 class HttpUtil {
   static final HttpUtil _instance = HttpUtil._internal();
@@ -58,21 +60,22 @@ class HttpUtil {
           print('Error: ${error.message}');
           print('Error Response: ${error.response?.data}');
         }
+        print('----------------------error------------');
         return handler.next(error);
       },
     ));
 
     // 添加日志拦截器（仅调试模式）
-    if (kDebugMode) {
-      dio.interceptors.add(LogInterceptor(
-        request: true,
-        requestHeader: true,
-        requestBody: true,
-        responseHeader: true,
-        responseBody: true,
-        error: true,
-      ));
-    }
+    // if (kDebugMode) {
+    //   dio.interceptors.add(LogInterceptor(
+    //     request: true,
+    //     requestHeader: true,
+    //     requestBody: true,
+    //     responseHeader: true,
+    //     responseBody: true,
+    //     error: true,
+    //   ));
+    // }
   }
 
   // GET 请求
@@ -163,6 +166,17 @@ class HttpUtil {
 
   // 错误处理
   dynamic _handleError(DioException error) {
+    // Fluttertoast.showToast(
+    //   msg: "错误信息错误信息错误信息错误信息错误信息",
+    //   toastLength: Toast.LENGTH_SHORT,
+    //   gravity: ToastGravity.CENTER,
+    //   timeInSecForIosWeb: 1,
+    //   backgroundColor: Colors.blue,
+    //   textColor: Colors.white,
+    //   webBgColor: 'rgba(0,0,0,0.5)',
+    //   webPosition: 'bottom',
+    //   fontSize: 16.0,
+    // );
     switch (error.type) {
       case DioExceptionType.connectionTimeout:
         throw '连接超时';

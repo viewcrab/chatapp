@@ -8,7 +8,7 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('主页')),
+      // appBar: AppBar(title: const Text('主页'), backgroundColor: Colors.red),
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -16,13 +16,13 @@ class HomePage extends StatelessWidget {
             const Text('这是应用的主页面'),
             ElevatedButton(
               onPressed: () async {
-                var res = await createUser(email: 'sss@qq.com', name: 'user');
-                print('结果');
-                print(res.toString());
-                if (res['status'] == 404) {
-                  print('----------失败');
-                }
-                // context.push('/settings'); //跳到下一页
+                // var res = await createUser(email: 'sss@qq.com', name: 'user');
+                // print('结果');
+                // print(res.toString());
+                // if (res['status'] == 404) {
+                //   print('----------失败');
+                // }
+                context.push('/settings'); //跳到下一页
                 // Navigator.pushNamed(context, '/settings',
                 //     arguments: {'userId': 12});
               },
