@@ -28,7 +28,7 @@ class _HomePage extends State<HomePage> {
           children: [
             HomeTab(
                 index: 0,
-                tabs: ['歌曲', '歌词'],
+                tabs: const ['歌曲', '歌词'],
                 onTab: (val) {
                   print(val);
                 }),
