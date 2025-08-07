@@ -1,76 +1,75 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import '../api/common.api.dart';
+import '../style/text_style.dart';
 
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
   @override
+  _HomePage createState() => _HomePage();
+}
+
+class _HomePage extends State<HomePage> {
+  int activeTabIndex = 0;
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('自定义标题',
-            style: TextStyle(color: Colors.white, fontSize: 16)),
-        // leading: IconButton(icon: Icon(Icons.menu), onPressed: () {}),
-        actions: [
-          // IconButton(
-          //     icon: Icon(Icons.search), color: Colors.white, onPressed: () {}),
-          IconButton(
-              icon: const Icon(Icons.share),
-              color: Colors.white,
-              onPressed: () {}),
-          PopupMenuButton<String>(
-            position: PopupMenuPosition.under,
-            child: const IconButton(
-              icon: Icon(Icons.menu),
-              color: Colors.white,
-              onPressed: null, // 必须设为null，由PopupMenuButton接管点击
-            ),
-            itemBuilder: (context) => [
-              const PopupMenuItem(
-                value: 'settings',
-                child: Text('设置'),
-              ),
-              const PopupMenuItem(
-                value: 'logout',
-                child: Text('退出登录'),
-              ),
-            ],
-          )
-        ],
-        backgroundColor: Colors.blue,
-        elevation: 10,
-        centerTitle: true,
-      ),
-      body: Center(
+      backgroundColor: Colors.blue,
+      body: Container(
+        decoration: const BoxDecoration(
+          image: DecorationImage(
+              image: AssetImage('../assets/bg.jpg'), // 本地图片
+              fit: BoxFit.cover, // 覆盖整个区域
+              opacity: 0.5),
+        ),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Text('这是应用的主页面'),
-            ElevatedButton(
-              onPressed: () async {
-                // var res = await createUser(email: 'sss@qq.com', name: 'user');
-                // print('结果');
-                // print(res.toString());
-                // if (res['status'] == 404) {
-                //   print('----------失败');
-                // }
-                context.push('/settings'); //跳到下一页
-                // Navigator.pushNamed(context, '/settings',
-                //     arguments: {'userId': 12});
-              },
-              child: const Text(
-                '前往设置页',
+            Container(
+              height: 44,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  InkWell(
+                      onTap: () {
+                        setState(() {
+                          activeTabIndex = 0;
+                        });
+                        // 添加你的点击处理逻辑
+                      },
+                      child: AnimatedDefaultTextStyle(
+                          duration: Duration(milliseconds: 100),
+                          style: activeTabIndex == 0
+                              ? FontStyle.tabActive
+                              : FontStyle.tabGrey,
+                          child: const Text('歌曲'))),
+                  const Text(' | ',
+                      style: TextStyle(fontSize: 14, color: Colors.white)),
+                  InkWell(
+                      onTap: () {
+                        setState(() {
+                          activeTabIndex = 1;
+                        });
+                        print('Text被点击了');
+                        // 添加你的点击处理逻辑
+                      },
+                      child: AnimatedDefaultTextStyle(
+                          duration: Duration(milliseconds: 100),
+                          style: activeTabIndex == 1
+                              ? FontStyle.tabActive
+                              : FontStyle.tabGrey,
+                          child: Text('歌词'))),
+                ],
               ),
             ),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.pushNamed(context, '/profile');
-              },
-              child: const Text('前往个人资料页'),
+            Expanded(
+              flex: 2, // 占 2 份空间
+              child: Container(),
             ),
           ],
-        ),
+        ), // 你的页面内容
       ),
     );
   }
