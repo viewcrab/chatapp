@@ -47,7 +47,7 @@ class _HomeTab extends State<HomeTab> {
                         : FontStyle.tabGrey,
                     child: Text(tab))),
             const Text(
-              ' | ',
+              '   |   ',
               style: TextStyle(color: Colors.white, fontSize: 16),
             )
           ];

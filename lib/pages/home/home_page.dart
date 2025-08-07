@@ -1,12 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../../api/common.api.dart';
-import '../../style/text_style.dart';
+import 'package:fluterapp/api/common.api.dart';
+import 'package:fluterapp/style/text_style.dart';
 import './components/tab.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
-
   @override
   _HomePage createState() => _HomePage();
 }
@@ -27,10 +28,16 @@ class _HomePage extends State<HomePage> {
         child: Column(
           children: [
             HomeTab(
-                index: 0,
+                index: activeTabIndex,
                 tabs: const ['歌曲', '歌词'],
                 onTab: (val) {
-                  print(val);
+                  Timer(Duration(seconds: 3), () {
+                    print('===3=====2222===33');
+                    setState(() {
+                      activeTabIndex = 0;
+                    });
+                    print(activeTabIndex);
+                  });
                 }),
             Expanded(
               flex: 2, // 占 2 份空间
