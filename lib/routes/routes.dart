@@ -1,5 +1,5 @@
 import 'package:go_router/go_router.dart';
-import '../pages/home_page.dart';
+import '../pages/home/home_page.dart';
 import '../pages/settings_page.dart';
 import '../pages/profile_page.dart';
 
