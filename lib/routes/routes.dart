@@ -4,6 +4,7 @@ import '../pages/settings_page.dart';
 import '../pages/profile_page.dart';
 import '../pages/index_page.dart';
 import '../pages/browser/browser_page.dart';
+import '../pages/waterfall/waterfall_page.dart';
 
 // GoRouter configuration
 final RouteList = GoRouter(
@@ -20,6 +21,12 @@ final RouteList = GoRouter(
           'browser', // Optional, add name to your routes. Allows you navigate by name instead of path
       path: '/browser',
       builder: (context, state) => const BrowserPage(),
+    ),
+    GoRoute(
+      name:
+          'waterfall', // Optional, add name to your routes. Allows you navigate by name instead of path
+      path: '/waterfall',
+      builder: (context, state) => const Waterfall(),
     ),
     GoRoute(
       name:
