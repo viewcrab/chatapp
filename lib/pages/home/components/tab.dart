@@ -24,6 +24,18 @@ class _HomeTab extends State<HomeTab> {
     _tabs = widget.tabs;
   }
 
+  // 监听数众父组件数据变化
+  @override
+  void didUpdateWidget(HomeTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.index != oldWidget.index) {
+      // index 发生变化时的逻辑
+      setState(() {
+        _index = widget.index; // 同步内部状态
+      });
+    }
+  }
+
   List<Widget> buildTab(List<String> tabLabels) {
     return tabLabels
         .asMap()
@@ -34,9 +46,6 @@ class _HomeTab extends State<HomeTab> {
           return [
             InkWell(
                 onTap: () {
-                  setState(() {
-                    _index = index;
-                  });
                   widget.onTab(index);
                   // 添加你的点击处理逻辑
                 },

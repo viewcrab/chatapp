@@ -39,6 +39,7 @@ dependencies:
   dio: ^5.8.0+1
   fluttertoast: ^8.2.8
   file_picker: ^8.0.5
+  webview_flutter: ^4.8.0
 
 dev_dependencies:
   flutter_test:

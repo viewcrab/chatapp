@@ -2,6 +2,8 @@ import 'package:go_router/go_router.dart';
 import '../pages/home/home_page.dart';
 import '../pages/settings_page.dart';
 import '../pages/profile_page.dart';
+import '../pages/index_page.dart';
+import '../pages/browser/browser_page.dart';
 
 // GoRouter configuration
 final RouteList = GoRouter(
@@ -9,8 +11,20 @@ final RouteList = GoRouter(
   routes: [
     GoRoute(
       name:
-          'home', // Optional, add name to your routes. Allows you navigate by name instead of path
+          'index', // Optional, add name to your routes. Allows you navigate by name instead of path
       path: '/',
+      builder: (context, state) => const IndexPage(),
+    ),
+    GoRoute(
+      name:
+          'browser', // Optional, add name to your routes. Allows you navigate by name instead of path
+      path: '/browser',
+      builder: (context, state) => const BrowserPage(),
+    ),
+    GoRoute(
+      name:
+          'home', // Optional, add name to your routes. Allows you navigate by name instead of path
+      path: '/home',
       builder: (context, state) => const HomePage(),
     ),
     GoRoute(

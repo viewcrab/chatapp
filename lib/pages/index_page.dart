@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../api/common.api.dart';
 
-class HomePage extends StatelessWidget {
-  const HomePage({super.key});
+class IndexPage extends StatelessWidget {
+  const IndexPage({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +55,7 @@ class HomePage extends StatelessWidget {
                 // if (res['status'] == 404) {
                 //   print('----------失败');
                 // }
-                context.push('/settings'); //跳到下一页
+                context.push('/home'); //跳到下一页
                 // Navigator.pushNamed(context, '/settings',
                 //     arguments: {'userId': 12});
               },
