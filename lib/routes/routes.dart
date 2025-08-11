@@ -5,6 +5,7 @@ import '../pages/profile_page.dart';
 import '../pages/index_page.dart';
 import '../pages/browser/browser_page.dart';
 import '../pages/waterfall/waterfall_page.dart';
+import '../pages/loading/loading_page.dart';
 
 // GoRouter configuration
 final RouteList = GoRouter(
@@ -27,6 +28,12 @@ final RouteList = GoRouter(
           'waterfall', // Optional, add name to your routes. Allows you navigate by name instead of path
       path: '/waterfall',
       builder: (context, state) => const Waterfall(),
+    ),
+    GoRoute(
+      name:
+          'loading', // Optional, add name to your routes. Allows you navigate by name instead of path
+      path: '/loading',
+      builder: (context, state) => const LoadingPage(),
     ),
     GoRoute(
       name:

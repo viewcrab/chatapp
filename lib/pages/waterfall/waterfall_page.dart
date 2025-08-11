@@ -64,7 +64,7 @@ class _WaterfallState extends State<Waterfall> {
           noDataText: _hasMore ? null : '没有更多数据了',
         ),
         child: MasonryGridView.count(
-          crossAxisCount: 3, //列数
+          crossAxisCount: 2, //列数
           mainAxisSpacing: 8,
           crossAxisSpacing: 8,
           padding: const EdgeInsets.all(8),
