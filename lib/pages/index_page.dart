@@ -55,7 +55,7 @@ class IndexPage extends StatelessWidget {
                 // if (res['status'] == 404) {
                 //   print('----------失败');
                 // }
-                context.push('/loading'); //跳到下一页
+                context.push('/side/item'); //跳到下一页
                 // Navigator.pushNamed(context, '/settings',
                 //     arguments: {'userId': 12});
               },
