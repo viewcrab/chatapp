@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../api/common.api.dart';
 import 'package:tdesign_flutter/tdesign_flutter.dart';
-import 'package:getwidget/getwidget.dart';
+// import 'package:getwidget/getwidget.dart';
 
 class IndexPage extends StatelessWidget {
   const IndexPage({super.key});
@@ -57,7 +57,7 @@ class IndexPage extends StatelessWidget {
                 // if (res['status'] == 404) {
                 //   print('----------失败');
                 // }
-                context.push('/side/item'); //跳到下一页
+                context.push('/wechat'); //跳到下一页
                 // Navigator.pushNamed(context, '/settings',
                 //     arguments: {'userId': 12});
               },

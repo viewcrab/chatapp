@@ -7,6 +7,7 @@ import '../pages/browser/browser_page.dart';
 import '../pages/waterfall/waterfall_page.dart';
 import '../pages/loading/loading_page.dart';
 import '../pages/side_item/side_item.dart';
+import '../pages/wechat/WeChatHome_Page.dart';
 
 // GoRouter configuration
 final RouteList = GoRouter(
@@ -23,6 +24,12 @@ final RouteList = GoRouter(
           'browser', // Optional, add name to your routes. Allows you navigate by name instead of path
       path: '/browser',
       builder: (context, state) => const BrowserPage(),
+    ),
+    GoRoute(
+      name:
+          'wechat', // Optional, add name to your routes. Allows you navigate by name instead of path
+      path: '/wechat',
+      builder: (context, state) => WeChatHomePage(),
     ),
     GoRoute(
       name:
