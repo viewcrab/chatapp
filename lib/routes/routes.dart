@@ -7,7 +7,8 @@ import '../pages/browser/browser_page.dart';
 import '../pages/waterfall/waterfall_page.dart';
 import '../pages/loading/loading_page.dart';
 import '../pages/side_item/side_item.dart';
-import '../pages/wechat/WeChatHome_Page.dart';
+import '../pages/wechat/wechat_page.dart';
+import '../pages/sql/sql_page.dart';
 
 // GoRouter configuration
 final RouteList = GoRouter(
@@ -29,7 +30,13 @@ final RouteList = GoRouter(
       name:
           'wechat', // Optional, add name to your routes. Allows you navigate by name instead of path
       path: '/wechat',
-      builder: (context, state) => WeChatHomePage(),
+      builder: (context, state) => const WeChat(),
+    ),
+    GoRoute(
+      name:
+          'sql', // Optional, add name to your routes. Allows you navigate by name instead of path
+      path: '/sql',
+      builder: (context, state) => const SqlPage(),
     ),
     GoRoute(
       name:

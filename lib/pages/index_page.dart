@@ -57,7 +57,7 @@ class IndexPage extends StatelessWidget {
                 // if (res['status'] == 404) {
                 //   print('----------失败');
                 // }
-                context.push('/wechat'); //跳到下一页
+                context.push('/sql'); //跳到下一页
                 // Navigator.pushNamed(context, '/settings',
                 //     arguments: {'userId': 12});
               },
