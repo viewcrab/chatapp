@@ -80,65 +80,30 @@ class SqlState extends State<SqlPage> {
     return user['pwd'] == hashedInput;
   }
 
+  Widget _buildSimple(BuildContext context) {
+    // 可统一修改样式
+    var style = TDCellStyle(padding: const EdgeInsets.only(bottom: 0));
+    return TDCellGroup(
+      style: style,
+      cells: [
+        // 可单独修改样式
+        TDCell(
+            arrow: true,
+            title: '创建用户',
+            style: TDCellStyle.cellStyle(context),
+            onClick: (cell) {
+              context.push('/sql/create/user');
+            })
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('SQL',
-            style: TextStyle(color: Colors.white, fontSize: 16)),
-        leading: IconButton(icon: Icon(Icons.menu), onPressed: () {}),
-        actions: [
-          // IconButton(
-          //     icon: Icon(Icons.search), color: Colors.white, onPressed: () {}),
-          IconButton(
-              icon: const Icon(Icons.share),
-              color: Colors.white,
-              onPressed: () {}),
-          PopupMenuButton<String>(
-            position: PopupMenuPosition.under,
-            child: const IconButton(
-              icon: Icon(Icons.menu),
-              color: Colors.white,
-              onPressed: null, // 必须设为null，由PopupMenuButton接管点击
-            ),
-            itemBuilder: (context) => [
-              const PopupMenuItem(
-                value: 'settings',
-                child: Text('设置'),
-              ),
-              const PopupMenuItem(
-                value: 'logout',
-                child: Text('退出登录'),
-              ),
-            ],
-          )
-        ],
-        backgroundColor: Colors.blue,
-        elevation: 10,
-        centerTitle: true,
-      ),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Text('这是应用的主页面'),
-            ElevatedButton(
-              onPressed: () async {
-                createUserTable();
-              },
-              child: const Text(
-                '创建用户表',
-              ),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                validateUser('admin', 'admin888');
-              },
-              child: const Text('插入用户'),
-            ),
-          ],
-        ),
-      ),
-    );
+        appBar: AppBar(title: Text('数据库操作')),
+        body: SingleChildScrollView(
+          child: _buildSimple(context),
+        ));
   }
 }

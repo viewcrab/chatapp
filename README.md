@@ -20,6 +20,12 @@ samples, guidance on mobile development, and a full API reference.
 flutter run -d web-server --web-port 8080
 
 flutter pub add go_route
+flutter clean          # 清理构建文件
+flutter pub cache repair  # 修复pub缓存
+flutter pub get        # 重新获取依赖
+
+flutter pub downgrade tdesign_flutter 1.2.0  # 降级
+flutter pub upgrade tdesign_flutter 0.2.4 # 升级
 ```
 ### 用到的Ui库
 https://docs.getwidget.dev/

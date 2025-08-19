@@ -9,6 +9,7 @@ import '../pages/loading/loading_page.dart';
 import '../pages/side_item/side_item.dart';
 import '../pages/wechat/wechat_page.dart';
 import '../pages/sql/sql_page.dart';
+import '../pages/sql/createUser_page.dart';
 
 // GoRouter configuration
 final RouteList = GoRouter(
@@ -31,12 +32,6 @@ final RouteList = GoRouter(
           'wechat', // Optional, add name to your routes. Allows you navigate by name instead of path
       path: '/wechat',
       builder: (context, state) => const WeChat(),
-    ),
-    GoRoute(
-      name:
-          'sql', // Optional, add name to your routes. Allows you navigate by name instead of path
-      path: '/sql',
-      builder: (context, state) => const SqlPage(),
     ),
     GoRoute(
       name:
@@ -71,6 +66,19 @@ final RouteList = GoRouter(
       name: 'profile',
       path: '/profile',
       builder: (context, state) => const ProfilePage(),
+    ),
+    // 数据库路由
+    GoRoute(
+      name:
+          'sql', // Optional, add name to your routes. Allows you navigate by name instead of path
+      path: '/sql',
+      builder: (context, state) => const SqlPage(),
+    ),
+    GoRoute(
+      name:
+          'createUser', // Optional, add name to your routes. Allows you navigate by name instead of path
+      path: '/sql/create/user',
+      builder: (context, state) => const CreateUserPage(),
     ),
   ],
 );

@@ -1,6 +1,6 @@
 {
-    "name": "fluterapp",
-    "short_name": "fluterapp",
+    "name": "newflutter",
+    "short_name": "newflutter",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
