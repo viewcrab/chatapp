@@ -1,15 +1,15 @@
 import 'package:go_router/go_router.dart';
-import '../pages/home/home_page.dart';
-import '../pages/settings_page.dart';
-import '../pages/profile_page.dart';
-import '../pages/index_page.dart';
-import '../pages/browser/browser_page.dart';
-import '../pages/waterfall/waterfall_page.dart';
-import '../pages/loading/loading_page.dart';
-import '../pages/side_item/side_item.dart';
-import '../pages/wechat/wechat_page.dart';
-import '../pages/sql/sql_page.dart';
-import '../pages/sql/createUser_page.dart';
+import 'package:itv/pages/home/home_page.dart';
+import 'package:itv/pages/settings_page.dart';
+import 'package:itv/pages/profile_page.dart';
+import 'package:itv/pages/index_page.dart';
+import 'package:itv/pages/browser/browser_page.dart';
+import 'package:itv/pages/waterfall/waterfall_page.dart';
+import 'package:itv/pages/loading/loading_page.dart';
+import 'package:itv/pages/side_item/side_item.dart';
+import 'package:itv/pages/wechat/wechat_page.dart';
+import 'package:itv/pages/sql/sql_page.dart';
+import 'package:itv/pages/sql/createUser/createUser_page.dart';
 
 // GoRouter configuration
 final RouteList = GoRouter(

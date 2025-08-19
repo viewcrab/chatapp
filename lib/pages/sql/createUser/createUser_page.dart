@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tdesign_flutter/tdesign_flutter.dart';
-import '../../sql/sql.dart';
+import 'package:itv/sql/sql.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:crypto/crypto.dart';
 import 'dart:convert';
+import './createUser_config.dart';
 // import 'package:getwidget/getwidget.dart';
 
 class CreateUserPage extends StatefulWidget {
@@ -15,19 +16,21 @@ class CreateUserPage extends StatefulWidget {
 
 class CreateUserState extends State<CreateUserPage> {
   late Database db;
-  FormController _controller = FormController();
 
-  Map<String, dynamic> params = {
-    'userCode': '',
-    'name': '',
-    'pwd': '',
-    'phone': ''
+  List<TextEditingController> _controller = [];
+
+  final Map<String, dynamic> params = {
+    'userCode': '12',
+    'name': '21',
+    'pwd': '12',
+    'phone': '12'
   };
 
   @override
   void initState() {
     super.initState();
     initDatabase();
+    print(params.toString());
   }
 
   Future<void> initDatabase() async {
@@ -82,22 +85,26 @@ class CreateUserState extends State<CreateUserPage> {
 
     if (results.isEmpty) return false;
 
-    print('-----------');
-    print(results.toString());
     final user = results.first;
     final hashedInput = _hashPassword(password);
     return user['pwd'] == hashedInput;
   }
 
+  Future<void> onSubmit(Map<String, dynamic> formData, isValidateSuc) async {}
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text('创建用户')),
-      body: Center(
-        child: TDForm(data: params, items: [
-            
-          ]
-        ),
+      body: TDForm(
+        data: params,
+        rules: formRules,
+        onSubmit: onSubmit,
+        items: [
+          TDFormItem(
+            type: TDFormItemType.input,
+          )
+        ],
       ),
     );
   }

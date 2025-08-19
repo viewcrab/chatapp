@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:fluterapp/api/common.api.dart';
-import 'package:fluterapp/style/text_style.dart';
+import 'package:itv/api/common.api.dart';
+import 'package:itv/style/text_style.dart';
 import './components/tab.dart';
 import './components/tab_one.dart';
 
