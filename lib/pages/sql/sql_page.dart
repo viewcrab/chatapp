@@ -68,8 +68,7 @@ class SqlState extends State<SqlPage> {
   }
 
   Future<bool> validateUser(String userCode, String password) async {
-    final results = await db.query('users',
-        where: 'userCode = ?', whereArgs: [userCode], limit: 1);
+    final results = await db.query('users', where: 'userCode = ?', whereArgs: [userCode], limit: 1);
 
     if (results.isEmpty) return false;
 

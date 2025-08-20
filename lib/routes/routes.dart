@@ -16,44 +16,37 @@ final RouteList = GoRouter(
   initialLocation: '/',
   routes: [
     GoRoute(
-      name:
-          'index', // Optional, add name to your routes. Allows you navigate by name instead of path
+      name: 'index', // Optional, add name to your routes. Allows you navigate by name instead of path
       path: '/',
       builder: (context, state) => const IndexPage(),
     ),
     GoRoute(
-      name:
-          'browser', // Optional, add name to your routes. Allows you navigate by name instead of path
+      name: 'browser', // Optional, add name to your routes. Allows you navigate by name instead of path
       path: '/browser',
       builder: (context, state) => const BrowserPage(),
     ),
     GoRoute(
-      name:
-          'wechat', // Optional, add name to your routes. Allows you navigate by name instead of path
+      name: 'wechat', // Optional, add name to your routes. Allows you navigate by name instead of path
       path: '/wechat',
       builder: (context, state) => const WeChat(),
     ),
     GoRoute(
-      name:
-          'sideItem', // Optional, add name to your routes. Allows you navigate by name instead of path
+      name: 'sideItem', // Optional, add name to your routes. Allows you navigate by name instead of path
       path: '/side/item',
       builder: (context, state) => SideItem(),
     ),
     GoRoute(
-      name:
-          'waterfall', // Optional, add name to your routes. Allows you navigate by name instead of path
+      name: 'waterfall', // Optional, add name to your routes. Allows you navigate by name instead of path
       path: '/waterfall',
       builder: (context, state) => const Waterfall(),
     ),
     GoRoute(
-      name:
-          'loading', // Optional, add name to your routes. Allows you navigate by name instead of path
+      name: 'loading', // Optional, add name to your routes. Allows you navigate by name instead of path
       path: '/loading',
       builder: (context, state) => const LoadingPage(),
     ),
     GoRoute(
-      name:
-          'home', // Optional, add name to your routes. Allows you navigate by name instead of path
+      name: 'home', // Optional, add name to your routes. Allows you navigate by name instead of path
       path: '/home',
       builder: (context, state) => const HomePage(),
     ),
@@ -69,14 +62,12 @@ final RouteList = GoRouter(
     ),
     // 数据库路由
     GoRoute(
-      name:
-          'sql', // Optional, add name to your routes. Allows you navigate by name instead of path
+      name: 'sql', // Optional, add name to your routes. Allows you navigate by name instead of path
       path: '/sql',
       builder: (context, state) => const SqlPage(),
     ),
     GoRoute(
-      name:
-          'createUser', // Optional, add name to your routes. Allows you navigate by name instead of path
+      name: 'createUser', // Optional, add name to your routes. Allows you navigate by name instead of path
       path: '/sql/create/user',
       builder: (context, state) => const CreateUserPage(),
     ),
