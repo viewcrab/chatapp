@@ -19,6 +19,7 @@ final RouteList = GoRouter(
       name: 'index', // Optional, add name to your routes. Allows you navigate by name instead of path
       path: '/',
       builder: (context, state) => const IndexPage(),
+      redirect: (context, state) => '/sql/create/user',
     ),
     GoRoute(
       name: 'browser', // Optional, add name to your routes. Allows you navigate by name instead of path

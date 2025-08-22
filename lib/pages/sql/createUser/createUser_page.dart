@@ -5,7 +5,8 @@ import 'package:itv/sql/sql.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:crypto/crypto.dart';
 import 'dart:convert';
-// import './createUser_config.dart';
+import './createUser_config.dart';
+import 'package:itv/components/form/itv_form_config.dart';
 // import 'package:getwidget/getwidget.dart';
 
 class CreateUserPage extends StatefulWidget {
@@ -76,73 +77,16 @@ class CreateUserState extends State<CreateUserPage> {
 
   Future<bool> validateUser(String userCode, String password) async {
     final results = await db.query('users', where: 'userCode = ?', whereArgs: [userCode], limit: 1);
-
     if (results.isEmpty) return false;
-
     final user = results.first;
     final hashedInput = _hashPassword(password);
     return user['pwd'] == hashedInput;
   }
 
-  final Map<String, TDFormValidation> formRules = {
-    'userCode': TDFormValidation(
-      validate: (value) => value == null || value.isEmpty ? 'empty' : null,
-      errorMessage: '输入不能为空',
-      type: TDFormItemType.input,
-    ),
-  };
-
   Future<void> onSubmit(Map<String, dynamic> formData, isValidateSuc) async {}
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('创建用户')),
-      body: TDForm(
-        data: params,
-        rules: formRules,
-        isHorizontal: true,
-        onSubmit: onSubmit,
-        btnGroup: const [
-          // TDButton(
-          //   text: '提交',
-          //   size: TDButtonSize.large,
-          //   type: TDButtonType.fill,
-          // )
-        ],
-        items: [
-          TDFormItem(
-            label: '用户名',
-            name: 'userCode',
-            labelWidth: 60,
-            type: TDFormItemType.input,
-            child: TDInput(
-              inputDecoration: const InputDecoration(
-                hintText: "请输入用户名",
-                border: InputBorder.none,
-                contentPadding: EdgeInsets.all(0),
-                hintStyle: TextStyle(color: Colors.blueGrey),
-              ),
-              onChanged: (val) {
-                print(params.toString());
-              },
-            ),
-          ),
-          TDFormItem(
-            label: '用户名',
-            name: 'userCode',
-            labelWidth: 60,
-            type: TDFormItemType.input,
-            child: TDInput(),
-          ),
-          TDFormItem(
-            label: '用户名',
-            labelWidth: 60,
-            type: TDFormItemType.input,
-            child: TDInput(),
-          )
-        ],
-      ),
-    );
+    return Scaffold(appBar: AppBar(title: const Text('创建用户')), body: IForm(data: params, config: formItemConfig));
   }
 }

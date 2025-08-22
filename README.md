@@ -19,7 +19,7 @@ samples, guidance on mobile development, and a full API reference.
 ```
 flutter run -d web-server --web-port 8080
 flutter run -d web-server --web-port 8080 --verbose
-
+flutter run -d web-server --web-port 8080 --debug
 flutter pub add go_route # 添加依赖
 flutter clean          # 清理构建文件
 flutter pub cache repair  # 修复pub缓存
