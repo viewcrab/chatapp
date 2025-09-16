@@ -16,15 +16,33 @@ class IForm extends StatefulWidget {
 }
 
 class IFormState extends State<IForm> {
+  late Map<String, dynamic> _data;
+  late List<Map<String, dynamic>> _config;
+
   @override
   void initState() {
     super.initState();
+    _data = widget.data;
+    _config = widget.config;
+  }
+
+  List<Widget> buildList(List<Map<String, dynamic>> tabLabels) {
+    return tabLabels
+        .asMap()
+        .entries
+        .map((entry) {
+          // final index = entry.key;
+          final itemRow = entry.value;
+          print(itemRow);
+          return Row(children: [
+            Text(itemRow['label'])
+          ]);
+        }) // 为每个标签添加分隔符
+        .toList();
   }
 
   @override
   Widget build(BuildContext context) {
-    return const Row(
-      children: [],
-    );
+    return Column(children: buildList(_config));
   }
 }

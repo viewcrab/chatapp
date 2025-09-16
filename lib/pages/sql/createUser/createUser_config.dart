@@ -11,15 +11,16 @@ final Map<String, dynamic> formRules = {
 
 final List<Map<String, dynamic>> formItemConfig = [
   {
-    prop: 'userCode',
-    type: 'text',
-    rules: [
+    'prop': 'userCode',
+    'label': '帐号',
+    'type': 'text',
+    'rules': [
       {
-        require: true,
-        validate: (value, context) {
+        'require': true,
+        'validate': (value, context) {
           return true;
         }
       }
     ]
   }
-]
+];
