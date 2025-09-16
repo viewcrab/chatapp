@@ -12,7 +12,7 @@ final Map<String, dynamic> formRules = {
 final List<Map<String, dynamic>> formItemConfig = [
   {
     'prop': 'userCode',
-    'label': '帐号',
+    'label': '帐号6',
     'type': 'text',
     'rules': [
       {
