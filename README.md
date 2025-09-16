@@ -22,3 +22,11 @@ flutter pub downgrade tdesign_flutter 1.2.0  # 降级
 flutter pub upgrade tdesign_flutter 0.2.4 # 升级
 用到的Ui库
 https://docs.getwidget.dev/ https://tdesign.tencent.com/flutter
+
+
+
+
+Flutter 3.35.2 • channel stable • https://github.com/flutter/flutter.git
+Framework • revision 05db968908 (3 weeks ago) • 2025-08-25 10:21:35 -0700
+Engine • hash abb725c9a5211af2a862b83f74b7eaf2652db083 (revision a8bfdfc394) (24 days ago) • 2025-08-22 23:51:12.000Z
+Tools • Dart 3.9.0 • DevTools 2.48.0
