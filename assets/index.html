@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>本地HTML页面</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .container {
+            max-width: 800px;
+            margin: 50px auto;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            text-align: center;
+        }
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        button {
+            background: #ff6b6b;
+            color: white;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 25px;
+            font-size: 1.1em;
+            cursor: pointer;
+            margin: 10px;
+            transition: all 0.3s ease;
+        }
+        button:hover {
+            background: #ee5a52;
+            transform: translateY(-2px);
+        }
+        #message {
+            margin-top: 20px;
+            font-size: 1.2em;
+            min-height: 30px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Flutter WebView</h1>
+        <p>这是一个使用 webview_flutter 4.13.0 加载的本地HTML页面</p>
+        
+        <div>
+            <button onclick="showWelcome()">打招呼</button>
+            <button onclick="getCurrentTime()">显示时间</button>
+            <button onclick="sendToFlutter()">发送到Flutter</button>
+        </div>
+        
+        <div id="message"></div>
+        <div id="time" style="margin-top: 20px; font-size: 1.3em;"></div>
+    </div>
+
+    <script>
+        alert(window.location.href);
+        // 显示当前时间
+        function updateTime() {
+            const now = new Date();
+            document.getElementById('time').textContent = 
+                `📅 ${now.toLocaleDateString()} ⏰ ${now.toLocaleTimeString()}`;
+        }
+        setInterval(updateTime, 1000);
+        updateTime();
+
+        // 显示欢迎消息
+        function showWelcome() {
+            document.getElementById('message').innerHTML = 
+                '<span style="color: #ffeb3b;">🎉 你好！欢迎使用WebView！</span>';
+        }
+
+        // 获取当前时间
+        function getCurrentTime() {
+            const now = new Date();
+            document.getElementById('message').innerHTML = 
+                `<span style="color: #4caf50;">⏰ 当前时间: ${now.toLocaleString()}</span>`;
+        }
+
+        // 与Flutter通信
+        function sendToFlutter() {
+            const message = '来自HTML的消息 @ ' + new Date().toLocaleTimeString();
+            // 使用Flutter的JavaScript通道
+            if (typeof Flutter !== 'undefined') {
+                Flutter.postMessage(message);
+            }
+            document.getElementById('message').innerHTML = 
+                `<span style="color: #2196f3;">📤 已发送消息到Flutter</span>`;
+        }
+
+        // 接收来自Flutter的消息
+        function receiveFromFlutter(message) {
+            document.getElementById('message').innerHTML = 
+                `<span style="color: #9c27b0;">📥 收到Flutter消息: ${message}</span>`;
+        }
+    </script>
+</body>
+</html>

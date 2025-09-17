@@ -10,6 +10,8 @@ import 'package:itv/pages/side_item/side_item.dart';
 import 'package:itv/pages/wechat/wechat_page.dart';
 import 'package:itv/pages/sql/sql_page.dart';
 import 'package:itv/pages/sql/createUser/createUser_page.dart';
+import 'package:itv/pages/webapp/webapp.dart';
+import 'package:itv/pages/login/login_page.dart';
 
 // GoRouter configuration
 final RouteList = GoRouter(
@@ -19,7 +21,23 @@ final RouteList = GoRouter(
       name: 'index', // Optional, add name to your routes. Allows you navigate by name instead of path
       path: '/',
       builder: (context, state) => const IndexPage(),
-      redirect: (context, state) => '/sql/create/user',
+      redirect: (context, state) => '/login',
+    ),
+    GoRoute(
+      name: 'webapp', // Optional, add name to your routes. Allows you navigate by name instead of path
+      path: '/webapp',
+      builder: (context, state) {
+        // final params = state.extra as Map<String, dynamic>;
+        return Webapp();
+      },
+    ),
+    GoRoute(
+      name: 'login', // Optional, add name to your routes. Allows you navigate by name instead of path
+      path: '/login',
+      builder: (context, state) {
+        // final params = state.extra as Map<String, dynamic>;
+        return LoginPage();
+      },
     ),
     GoRoute(
       name: 'browser', // Optional, add name to your routes. Allows you navigate by name instead of path

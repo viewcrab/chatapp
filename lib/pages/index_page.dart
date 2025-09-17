@@ -3,7 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../api/common.api.dart';
 import 'package:tdesign_flutter/tdesign_flutter.dart';
 // import 'package:getwidget/getwidget.dart';
-
+import 'package:itv/utils/SavePower.dart';
 class IndexPage extends StatelessWidget {
   const IndexPage({super.key});
 
@@ -20,6 +20,22 @@ class IndexPage extends StatelessWidget {
             style: TDCellStyle.cellStyle(context),
             onClick: (cell) {
               context.push('/sql');
+            }),
+
+        TDCell(
+            arrow: true,
+            title: 'webapp',
+            style: TDCellStyle.cellStyle(context),
+            onClick: (cell) {
+              context.push('/webapp');
+            }),
+        TDCell(
+            arrow: true,
+            title: '下载网页2',
+            style: TDCellStyle.cellStyle(context),
+            onClick:  (cell) async {
+              print('----------------------------------');
+              await SavePower.downloadZip('https://anapi-uat.annto.com/api-oss/public/oss/file/hashDownload/1758009617342_2f09b650-92d3-11f0-a46a-0cda411d44b3.zip');
             })
       ],
     );
@@ -29,7 +45,7 @@ class IndexPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
         appBar: AppBar(
-          title: const Text('自定义标题',
+          title: const Text('首页',
               style: TextStyle(color: Colors.white, fontSize: 16)),
           leading: IconButton(icon: Icon(Icons.menu), onPressed: () {}),
           actions: [

@@ -45,5 +45,9 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>需要访问您的相册以读取和保存文件</string>
+	<key>NSDocumentFolderUsageDescription</key>
+	<string>需要访问您的文档文件夹以读写文件</string>
 </dict>
 </plist>

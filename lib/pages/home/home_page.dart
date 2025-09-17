@@ -2,7 +2,6 @@
 import 'package:flutter/material.dart';
 import './components/tab.dart';
 import './components/tab_one.dart';
-
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
   @override
