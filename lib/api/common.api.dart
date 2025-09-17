@@ -44,6 +44,18 @@ class CommonApi {
     );
     return response.data;
   }
+
+  static Future<Map<String, dynamic>> getMessage({
+    required String industryParkCode
+  }) async {
+    final response = await http.post(
+      '/api-lmes/msgTaskAllocation/msgCenter',
+      data: {
+        'industryParkCode': industryParkCode
+      },
+    );
+    return response.data;
+  }
 }
 
 

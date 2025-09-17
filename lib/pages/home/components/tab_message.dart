@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
 
 class TabMessage extends StatefulWidget {
+  final List<Map<String, dynamic>> items;
+  const TabMessage({
+    super.key,
+    required this.items,
+  });
+
   @override
   _TabMessageState createState() => _TabMessageState();
 }
@@ -15,6 +21,7 @@ class _TabMessageState extends State<TabMessage> {
   void initState() {
     super.initState();
     _scrollController.addListener(_scrollListener);
+
   }
 
   @override

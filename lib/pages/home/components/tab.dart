@@ -6,7 +6,7 @@ class HomeTab extends StatefulWidget {
   // 可配置的属性
   final int index;
   final Function(int) onTab;
-  final List<String> tabs;
+  final List<Map<String, dynamic>> tabs;
   const HomeTab({
     super.key,
     this.index = 0,
@@ -21,7 +21,7 @@ class HomeTab extends StatefulWidget {
 class _HomeTab extends State<HomeTab> {
   // 内部状态
   late int _index;
-  late List<String> _tabs;
+  late List<Map<String, dynamic>> _tabs;
   @override
   void initState() {
     super.initState();
@@ -39,9 +39,16 @@ class _HomeTab extends State<HomeTab> {
         _index = widget.index; // 同步内部状态
       });
     }
+    if (widget.tabs != oldWidget.tabs) {
+      // index 发生变化时的逻辑
+      setState(() {
+        _tabs = widget.tabs;
+      });
+    }
+
   }
 
-  List<Widget> buildTab(List<String> tabLabels) {
+  List<Widget> buildTab(List<Map<String, dynamic>> tabLabels) {
     return tabLabels
         .asMap()
         .entries
@@ -49,7 +56,7 @@ class _HomeTab extends State<HomeTab> {
           final index = entry.key;
           final tab = entry.value;
           IconData customIcon = IconData(
-            0xe98d, // 图标对应的 Unicode 代码点
+            tab['icon'], // 图标对应的 Unicode 代码点
             fontFamily: 'AppIcon',
           );
 
@@ -69,17 +76,17 @@ class _HomeTab extends State<HomeTab> {
                     child: Column(
                       children: [
                         Badge(
-                          label: Text('99+'),
+                          label: Text(tab['sum'].toString()),
                           backgroundColor: Colors.red,
                           textColor: Colors.white,
                           padding: EdgeInsets.all(2),
-                          isLabelVisible: true,
+                          isLabelVisible: tab['sum']>0,
                           // 可以调整红点位置
                           // offset: const Offset(20, -5),
                           child: Column(
                             children: [
                               Icon(customIcon),
-                              Text(tab),
+                              Text(tab['label']),
                             ],
                           ),
                         ),

@@ -1,8 +1,11 @@
-
 import 'package:flutter/material.dart';
 import './components/tab.dart';
 import './components/tab_one.dart';
 import './components/tab_message.dart';
+import 'package:itv/api/common.api.dart';
+import 'package:itv/global/global.dart';
+import 'package:go_router/go_router.dart';
+
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
   @override
@@ -15,6 +18,14 @@ class _HomePage extends State<HomePage> with SingleTickerProviderStateMixin {
   late BuildContext self;
   late TabController _tabController;
   double _previousPosition = 0.0;
+  List<Map<String, dynamic>> tabs = [
+    {'icon': 0xe98d, 'label': '消息', 'sum': 0},
+    {'icon': 0xe98d, 'label': '应用', 'sum': 0},
+    {'icon': 0xe99d, 'label': '我的', 'sum': 0},
+  ];
+  List <Map<String, dynamic>> messages = [];
+
+
   @override
   void initState() {
     super.initState();
@@ -25,6 +36,7 @@ class _HomePage extends State<HomePage> with SingleTickerProviderStateMixin {
     _tabController.addListener(_handleTabChange);
 
     _tabController.animation?.addListener(_tabAnimation);
+    getMessage();
   }
 
   void _handleTabChange() {
@@ -55,13 +67,32 @@ class _HomePage extends State<HomePage> with SingleTickerProviderStateMixin {
     super.dispose();
   }
 
+
+  Future<void> getMessage() async {
+      final res = await CommonApi.getMessage(industryParkCode: Global().parkCode);
+      final items = res['data'].cast<Map<String, dynamic>>();
+      int num = 0;
+      items.forEach((Map<String, dynamic> item) {
+          num+= item['orderNum'] as int;
+      });
+      setState(() {
+        tabs = [
+          {'icon': 0xe98d, 'label': '消息', 'sum': num},
+          {'icon': 0xe98d, 'label': '应用', 'sum': 0},
+          {'icon': 0xe99d, 'label': '我的', 'sum': 0},
+        ];
+      });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.blue,
       appBar: AppBar(
-        title: const Text('消息',
-            style: TextStyle(color: Colors.white, fontSize: 16)),
+        title: const Text(
+          '消息',
+          style: TextStyle(color: Colors.white, fontSize: 16),
+        ),
 
         actions: [
           PopupMenuButton<String>(
@@ -72,16 +103,10 @@ class _HomePage extends State<HomePage> with SingleTickerProviderStateMixin {
               onPressed: null, // 必须设为null，由PopupMenuButton接管点击
             ),
             itemBuilder: (context) => [
-              const PopupMenuItem(
-                value: 'settings',
-                child: Text('设置'),
-              ),
-              const PopupMenuItem(
-                value: 'logout',
-                child: Text('退出登录'),
-              ),
+              const PopupMenuItem(value: 'settings', child: Text('设置')),
+              const PopupMenuItem(value: 'logout', child: Text('退出登录')),
             ],
-          )
+          ),
         ],
         backgroundColor: Colors.blue,
         elevation: 10,
@@ -91,27 +116,29 @@ class _HomePage extends State<HomePage> with SingleTickerProviderStateMixin {
         color: Color(0xffeeeeee),
         child: Column(
           children: [
-
             Expanded(
               flex: 1, // 占 2 份空间
               child: TabBarView(
                 controller: _tabController,
                 physics: forbidLR ? const NeverScrollableScrollPhysics() : null,
                 children: [
-                  TabMessage(),
-                  TabOne()
-                ],
+                  TabMessage(
+                  items: messages
+                ), TabOne()],
               ),
             ),
 
-             HomeTab(
-                index: activeTabIndex,
-                tabs: const ['消息', '应用', '我的'],
-                onTab: (val) {
-                  setState(() {
-                    activeTabIndex = val;
-                    _tabController.animateTo(val);
-                  });}),
+            HomeTab(
+              index: activeTabIndex,
+              tabs: tabs,
+              onTab: (val) {
+                setState(() {
+                  activeTabIndex = val;
+                  _tabController.animateTo(val);
+
+                });
+              },
+            ),
           ],
         ), // 你的页面内容
       ),
