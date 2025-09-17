@@ -1,20 +1,20 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-
+import 'package:itv/config/config.dart';
+import 'package:itv/global/global.dart';
 class HttpUtil {
   static final HttpUtil _instance = HttpUtil._internal();
   factory HttpUtil() => _instance;
   late Dio dio;
 
   // 基础配置
-  static const String baseUrl = 'https://psc-sandbox-api.annto.com/';
   static const int connectTimeout = 15000; // 15秒
   static const int receiveTimeout = 15000; // 15秒
 
   HttpUtil._internal() {
     // 初始化 Dio
     BaseOptions options = BaseOptions(
-      baseUrl: baseUrl,
+      baseUrl: CONFIG['apiUrl'],
       connectTimeout: Duration(milliseconds: connectTimeout),
       receiveTimeout: Duration(milliseconds: receiveTimeout),
       headers: {
@@ -35,7 +35,7 @@ class HttpUtil {
         options.headers['Authorization'] = 'Bearer your_token_here';
         options.headers['Platform'] = 'Flutter';
         options.headers['App-Version'] = '1.0.0';
-
+        options.headers['AccessToken'] = Global().token;
         if (kDebugMode) {
           print('Request URL: ${options.uri}');
           print('Request Headers: ${options.headers}');

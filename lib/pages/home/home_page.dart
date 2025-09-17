@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import './components/tab.dart';
 import './components/tab_one.dart';
+import './components/tab_message.dart';
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
   @override
@@ -11,6 +12,7 @@ class HomePage extends StatefulWidget {
 class _HomePage extends State<HomePage> with SingleTickerProviderStateMixin {
   int activeTabIndex = 0;
   bool forbidLR = false;
+  late BuildContext self;
   late TabController _tabController;
   double _previousPosition = 0.0;
   @override
@@ -57,43 +59,59 @@ class _HomePage extends State<HomePage> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.blue,
+      appBar: AppBar(
+        title: const Text('消息',
+            style: TextStyle(color: Colors.white, fontSize: 16)),
+
+        actions: [
+          PopupMenuButton<String>(
+            position: PopupMenuPosition.under,
+            child: const IconButton(
+              icon: Icon(Icons.menu),
+              color: Colors.white,
+              onPressed: null, // 必须设为null，由PopupMenuButton接管点击
+            ),
+            itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: 'settings',
+                child: Text('设置'),
+              ),
+              const PopupMenuItem(
+                value: 'logout',
+                child: Text('退出登录'),
+              ),
+            ],
+          )
+        ],
+        backgroundColor: Colors.blue,
+        elevation: 10,
+        centerTitle: true,
+      ),
       body: Container(
-        decoration: const BoxDecoration(
-          image: DecorationImage(
-              image: AssetImage('../assets/bg.jpg'), // 本地图片
-              fit: BoxFit.cover, // 覆盖整个区域
-              opacity: 0.5),
-        ),
+        color: Color(0xffeeeeee),
         child: Column(
           children: [
-            HomeTab(
-                index: activeTabIndex,
-                tabs: const ['歌曲', '歌词'],
-                onTab: (val) {
-                  setState(() {
-                    activeTabIndex = val;
-                    _tabController.animateTo(val);
-                  });
-                }),
+
             Expanded(
               flex: 1, // 占 2 份空间
               child: TabBarView(
                 controller: _tabController,
                 physics: forbidLR ? const NeverScrollableScrollPhysics() : null,
                 children: [
-                  SingleChildScrollView(
-                    child: Column(
-                      children: [
-                        Container(height: 500, color: Colors.red),
-                        Container(height: 500, color: Colors.green),
-                        Container(height: 500, color: Colors.blue),
-                      ],
-                    ),
-                  ),
+                  TabMessage(),
                   TabOne()
                 ],
               ),
             ),
+
+             HomeTab(
+                index: activeTabIndex,
+                tabs: const ['消息', '应用', '我的'],
+                onTab: (val) {
+                  setState(() {
+                    activeTabIndex = val;
+                    _tabController.animateTo(val);
+                  });}),
           ],
         ), // 你的页面内容
       ),

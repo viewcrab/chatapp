@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
 import '../../../style/text_style.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 class HomeTab extends StatefulWidget {
   // 可配置的属性
   final int index;
   final Function(int) onTab;
   final List<String> tabs;
-  const HomeTab(
-      {super.key, this.index = 0, required this.tabs, required this.onTab});
+  const HomeTab({
+    super.key,
+    this.index = 0,
+    required this.tabs,
+    required this.onTab,
+  });
 
   @override
   State<HomeTab> createState() => _HomeTab();
@@ -43,37 +48,75 @@ class _HomeTab extends State<HomeTab> {
         .map((entry) {
           final index = entry.key;
           final tab = entry.value;
+          IconData customIcon = IconData(
+            0xe98d, // 图标对应的 Unicode 代码点
+            fontFamily: 'AppIcon',
+          );
+
           return [
-            InkWell(
-                onTap: () {
-                  widget.onTab(index);
-                  // 添加你的点击处理逻辑
-                },
-                child: AnimatedDefaultTextStyle(
+            Expanded(
+              child: Center(
+                child: InkWell(
+                  onTap: () {
+                    widget.onTab(index);
+                    // 添加你的点击处理逻辑
+                  },
+                  child: AnimatedDefaultTextStyle(
                     duration: const Duration(milliseconds: 100),
                     style: _index == index
                         ? FontStyle.tabActive
                         : FontStyle.tabGrey,
-                    child: Text(tab))),
-            const Text(
-              '   |   ',
-              style: TextStyle(color: Colors.white, fontSize: 16),
-            )
+                    child: Column(
+                      children: [
+                        Badge(
+                          label: Text('99+'),
+                          backgroundColor: Colors.red,
+                          textColor: Colors.white,
+                          padding: EdgeInsets.all(2),
+                          isLabelVisible: true,
+                          // 可以调整红点位置
+                          // offset: const Offset(20, -5),
+                          child: Column(
+                            children: [
+                              Icon(customIcon),
+                              Text(tab),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ];
         }) // 为每个标签添加分隔符
         .expand((widgets) => widgets) // 展开为单个列表
-        .toList()
-      ..removeLast(); // 移除最后一个多余的分隔符
+        .toList();
   }
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 44,
-      child: Row(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey.withOpacity(0.1), // 阴影颜色
+            spreadRadius: 2, // 阴影扩散半径
+            blurRadius: 5, // 阴影模糊半径
+            offset: Offset(0, -2), // 阴影偏移量 (x, y)
+          ),
+        ],
+      ),
+      child: SafeArea(
+        minimum: const EdgeInsets.all(10), // 即使屏幕安全，也至少保留 16 像素的边距
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           mainAxisAlignment: MainAxisAlignment.center,
-          children: buildTab(_tabs)),
+          children: buildTab(_tabs),
+        ),
+      ),
     );
   }
 }

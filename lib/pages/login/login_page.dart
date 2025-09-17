@@ -1,6 +1,12 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
+import 'package:itv/utils/rsa.dart';
+import 'package:itv/api/common.api.dart';
+import 'package:itv/config/config.dart';
+import 'package:itv/global/global.dart';
+import 'package:go_router/go_router.dart';
 class LoginPage extends StatefulWidget {
   const LoginPage({Key? key}) : super(key: key);
 
@@ -15,6 +21,7 @@ class _LoginPageState extends State<LoginPage> {
   bool _rememberMe = false;
   bool _isPasswordVisible = false;
   bool _isLoading = false;
+  late BuildContext self;
 
   // 保存登录信息
   Future<void> _saveLoginInfo() async {
@@ -50,17 +57,25 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   // 处理登录
-  Future<void> _handleLogin() async {
+  Future<void> _handleLogin(BuildContext context) async {
     if (_formKey.currentState!.validate()) {
       setState(() {
         _isLoading = true;
       });
-
       // 模拟登录过程
-      await Future.delayed(const Duration(seconds: 2));
-
-      // 保存登录信息
-      await _saveLoginInfo();
+      final res = await CommonApi.loginUser(account: _usernameController.text, secrectKey: _passwordController.text);
+      if(res['code'] == '0') {
+        _saveLoginInfo();
+        Global().updateToken(res['data']['accessToken']);
+        Global().updateUserCode(res['data']['userCode']);
+        Global().updateUserName(res['data']['userName']);
+        if (!mounted) return;
+        print('跳转1');
+        _getUserMessage(context);
+      }
+      //
+      // // 保存登录信息
+      // await _saveLoginInfo();
 
       setState(() {
         _isLoading = false;
@@ -76,6 +91,16 @@ class _LoginPageState extends State<LoginPage> {
 
       // 这里可以添加跳转到主页的代码
       // Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => HomePage()));
+    }
+  }
+
+  Future<void> _getUserMessage(BuildContext context) async {
+    final res = await CommonApi.getUserMessage(userCode: Global().userCode);
+    if (res['code'] == '0') {
+        Global().updateParkCode(res['data']['user']['industryParks']);
+        Global().updateParkList(res['data']['userOrgs']['data'].cast<Map<String, dynamic>>());
+        if (!mounted) return;
+        context.go('/home');
     }
   }
 
@@ -115,6 +140,7 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
+    self = context;
     return Scaffold(
       body: Container(
         child: Center(
@@ -248,7 +274,9 @@ class _LoginPageState extends State<LoginPage> {
                       width: double.infinity,
                       height: 50,
                       child: ElevatedButton(
-                        onPressed: _isLoading ? null : _handleLogin,
+                        onPressed:() {
+                          _isLoading ? null : _handleLogin(context);
+                        },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.blue.shade600,
                           foregroundColor: Colors.white,
