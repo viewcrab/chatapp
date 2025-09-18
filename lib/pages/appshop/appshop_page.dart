@@ -45,11 +45,21 @@ class AppshopPageState extends State<AppshopPage> {
     if (res['success']) {
       List<Map<String, dynamic>> newItems = res['data']
           .cast<Map<String, dynamic>>();
+      List<Map<String, dynamic>> searchList = [];
       newItems.forEach((Map<String, dynamic> item) {
         item['_isLoading'] = false;
+        if (_searchText.length <= 0) {
+          searchList.add(item);
+          return;
+        }
+        int index = item['FILE_NAME'].indexOf(_searchText);
+        if (index >= 0) {
+          searchList.add(item);
+        }
       });
+
       setState(() {
-        items = newItems;
+        items = searchList;
         _isLoading = false;
       });
     }
@@ -124,11 +134,18 @@ class AppshopPageState extends State<AppshopPage> {
                         ),
                         contentPadding: EdgeInsets.symmetric(vertical: 8),
                       ),
-                      onChanged: (value) {},
+                      onChanged: (value) {
+                        _searchText = value.trim();
+                      },
+                      onSubmitted: (value) {
+                        _refreshData();
+                      },
                     ),
                   ),
                   SizedBox(width: 10),
-                  ElButton(text: "搜索", onPressed: () {}),
+                  ElButton(text: "搜索", onPressed: () {
+                    _refreshData();
+                  }),
                 ],
               ),
             ),
