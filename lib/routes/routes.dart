@@ -12,6 +12,7 @@ import 'package:itv/pages/sql/sql_page.dart';
 import 'package:itv/pages/sql/createUser/createUser_page.dart';
 import 'package:itv/pages/webapp/webapp.dart';
 import 'package:itv/pages/login/login_page.dart';
+import 'package:itv/pages/appshop/appshop_page.dart';
 
 // GoRouter configuration
 final RouteList = GoRouter(
@@ -22,6 +23,17 @@ final RouteList = GoRouter(
       path: '/',
       builder: (context, state) => const IndexPage(),
       redirect: (context, state) => '/login',
+    ),
+    GoRoute(
+      name: 'home', // Optional, add name to your routes. Allows you navigate by name instead of path
+      path: '/home',
+      builder: (context, state) => const HomePage(),
+      // redirect: (context, state) => '/appshop',
+    ),
+    GoRoute(
+      name: 'appshop', // Optional, add name to your routes. Allows you navigate by name instead of path
+      path: '/appshop',
+      builder: (context, state) => AppshopPage(),
     ),
     GoRoute(
       name: 'webapp', // Optional, add name to your routes. Allows you navigate by name instead of path
@@ -64,11 +76,7 @@ final RouteList = GoRouter(
       path: '/loading',
       builder: (context, state) => const LoadingPage(),
     ),
-    GoRoute(
-      name: 'home', // Optional, add name to your routes. Allows you navigate by name instead of path
-      path: '/home',
-      builder: (context, state) => const HomePage(),
-    ),
+
     GoRoute(
       name: 'settings',
       path: '/settings',

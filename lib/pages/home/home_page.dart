@@ -14,6 +14,7 @@ class HomePage extends StatefulWidget {
 
 class _HomePage extends State<HomePage> with SingleTickerProviderStateMixin {
   int activeTabIndex = 0;
+  int refreshNum = 0;
   bool forbidLR = false;
   late BuildContext self;
   late TabController _tabController;
@@ -24,7 +25,6 @@ class _HomePage extends State<HomePage> with SingleTickerProviderStateMixin {
     {'icon': 0xe99d, 'label': '我的', 'sum': 0},
   ];
   List <Map<String, dynamic>> messages = [];
-
 
   @override
   void initState() {
@@ -57,7 +57,6 @@ class _HomePage extends State<HomePage> with SingleTickerProviderStateMixin {
       targetIndex = currentPosition.floor(); // 向左滑取下限（如 1.7 → 1）
     }
 
-    print("预测目标 Tab: $targetIndex");
   }
 
   @override
@@ -71,16 +70,51 @@ class _HomePage extends State<HomePage> with SingleTickerProviderStateMixin {
   Future<void> getMessage() async {
       final res = await CommonApi.getMessage(industryParkCode: Global().parkCode);
       final items = res['data'].cast<Map<String, dynamic>>();
+      List <Map<String, dynamic>> newMessages = [];
       int num = 0;
       items.forEach((Map<String, dynamic> item) {
           num+= item['orderNum'] as int;
+          if(item['orderNum'] <= 0) return;
+
+          switch(item['orderType']) {
+            case 1:
+              newMessages.add({
+                'label': '到货接收',
+                'sum': item['orderNum'],
+                'icon': 'assets/index_zujiechaxun.png'
+              });
+              break;
+            case 2:
+              newMessages.add({
+                'label': '退货接收',
+                'sum': item['orderNum'],
+                'icon': 'assets/index_guihuanchaxun.png'
+              });
+              break;
+            case 3:
+              newMessages.add({
+                'label': '拣货出库',
+                'sum': item['orderNum'],
+                'icon': 'assets/index_pandianchaxun.png'
+              });
+              break;
+            case 4:
+              newMessages.add({
+                'label': 'checkTitle',
+                'sum': item['orderNum'],
+                'icon': 'assets/index_huishouchaxun.png'
+              });
+              break;
+          }
       });
+
       setState(() {
         tabs = [
           {'icon': 0xe98d, 'label': '消息', 'sum': num},
           {'icon': 0xe98d, 'label': '应用', 'sum': 0},
           {'icon': 0xe99d, 'label': '我的', 'sum': 0},
         ];
+        messages = newMessages;
       });
   }
 
@@ -95,18 +129,28 @@ class _HomePage extends State<HomePage> with SingleTickerProviderStateMixin {
         ),
 
         actions: [
-          PopupMenuButton<String>(
-            position: PopupMenuPosition.under,
-            child: const IconButton(
-              icon: Icon(Icons.menu),
-              color: Colors.white,
-              onPressed: null, // 必须设为null，由PopupMenuButton接管点击
-            ),
-            itemBuilder: (context) => [
-              const PopupMenuItem(value: 'settings', child: Text('设置')),
-              const PopupMenuItem(value: 'logout', child: Text('退出登录')),
-            ],
-          ),
+          IconButton(
+            icon: Icon(Icons.menu),
+            color: Colors.white,
+            onPressed: () {
+              context.push('/appshop');
+            }, // 必须设为null，由PopupMenuButton接管点击
+          )
+
+          // PopupMenuButton<String>(
+          //   position: PopupMenuPosition.under,
+          //   child: const IconButton(
+          //     icon: Icon(Icons.menu),
+          //     color: Colors.white,
+          //     onPressed: () => {
+          //       context.push('/appshop');
+          //     }, // 必须设为null，由PopupMenuButton接管点击
+          //   ),
+          //   itemBuilder: (context) => [
+          //     // const PopupMenuItem(value: 'settings', child: Text('设置')),
+          //     // const PopupMenuItem(value: 'logout', child: Text('退出登录')),
+          //   ],
+          //),
         ],
         backgroundColor: Colors.blue,
         elevation: 10,
@@ -123,7 +167,8 @@ class _HomePage extends State<HomePage> with SingleTickerProviderStateMixin {
                 physics: forbidLR ? const NeverScrollableScrollPhysics() : null,
                 children: [
                   TabMessage(
-                  items: messages
+                  items: messages,
+                    refresh: getMessage,
                 ), TabOne()],
               ),
             ),

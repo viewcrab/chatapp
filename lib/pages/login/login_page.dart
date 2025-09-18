@@ -95,6 +95,7 @@ class _LoginPageState extends State<LoginPage> {
     if (res['code'] == '0') {
         Global().updateParkCode(res['data']['user']['industryParks']);
         Global().updateParkList(res['data']['userOrgs']['data'].cast<Map<String, dynamic>>());
+        Global().updateOrgId(res['data']['user']['invOrgId']);
         if (!mounted) return;
         context.go('/home');
     }

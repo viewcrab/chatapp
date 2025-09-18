@@ -14,6 +14,7 @@ class Global {
   String token = "";
   String userCode = '';
   String parkCode = '';
+  String orgId = '';
 
   List<Map<String, dynamic>> parkList = [];
 
@@ -41,6 +42,9 @@ class Global {
 
   void updateParkList(List<Map<String, dynamic>> value) {
     parkList = value;
+  }
+  void updateOrgId (String value) {
+    orgId = value;
   }
 }
 

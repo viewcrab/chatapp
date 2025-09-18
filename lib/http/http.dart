@@ -29,20 +29,18 @@ class HttpUtil {
     // 添加拦截器
     dio.interceptors.add(InterceptorsWrapper(
       onRequest: (RequestOptions options, RequestInterceptorHandler handler) {
-        print('拦截 ');
-        print(options.toString());
         // 请求前统一添加头部
         options.headers['Authorization'] = 'Bearer your_token_here';
         options.headers['Platform'] = 'Flutter';
         options.headers['App-Version'] = '1.0.0';
         options.headers['AccessToken'] = Global().token;
-        if (kDebugMode) {
-          print('Request URL: ${options.uri}');
-          print('Request Headers: ${options.headers}');
-          if (options.data != null) {
-            print('Request Body: ${options.data}');
-          }
-        }
+        // if (kDebugMode) {
+        //   print('Request URL: ${options.uri}');
+        //   print('Request Headers: ${options.headers}');
+        //   if (options.data != null) {
+        //     print('Request Body: ${options.data}');
+        //   }
+        // }
 
         return handler.next(options);
       },
