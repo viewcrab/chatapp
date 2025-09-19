@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import './routes/routes.dart';
 
+
 void main() {
   FlutterError.onError = (details) {
     print('❌ FLUTTER ERROR: ${details.exception}');

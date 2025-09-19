@@ -5,7 +5,7 @@ class TabOne extends StatefulWidget {
   _TabOneState createState() => _TabOneState();
 }
 
-class _TabOneState extends State<TabOne> {
+class _TabOneState extends State<TabOne> with RouteAware {
   List<String> _items = List.generate(20, (i) => "Item ${i + 1}");
   bool _isLoading = false;
   bool _hasMore = true;
@@ -24,6 +24,12 @@ class _TabOneState extends State<TabOne> {
     super.dispose();
   }
 
+  @override
+  void deactivate() {
+    super.deactivate();
+    print('----web------------');
+  }
+
   void _scrollListener() {
     if (_scrollController.position.pixels ==
             _scrollController.position.maxScrollExtent &&
@@ -32,6 +38,8 @@ class _TabOneState extends State<TabOne> {
       _loadMoreData();
     }
   }
+
+
 
   // 下拉刷新
   Future<void> _refreshData() async {

@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:itv/sql/app_sql.dart';
+import 'package:itv/global/global.dart';
+import 'package:go_router/go_router.dart';
+import 'package:itv/config/config.dart';
 class Webapp extends StatefulWidget {
   final int id;
   const Webapp({
@@ -18,7 +21,7 @@ class _WebappState extends State<Webapp> {
   bool isLoading = true;
   bool isDir = false;
   int _id = 0;
-
+  bool isInit = true;
   AppSql db = AppSql();
 
   @override
@@ -50,15 +53,40 @@ class _WebappState extends State<Webapp> {
             setState(() {
               isLoading = true;
             });
+            if(isInit) {
+              controller.runJavaScript(
+                '''
+                window.APP = {
+                  onFinish: function () {
+                     Flutter.postMessage("finish");
+                  },
+                  getToken: function () {
+                    return '${Global().token}';
+                  },
+                  getAccessToken: function () {
+                    return '${Global().token}';
+                  },
+                  getCurrentOrgId: function () {
+                    return '${Global().orgId}';
+                  },
+                  getServerUrl: function () {
+                    return '${CONFIG["apiUrl"]}';
+                  },
+                }
+                ''',
+
+              );
+              isInit = false;
+            }
           },
           onPageFinished: (String url) {
             setState(() {
               isLoading = false;
             });
+
+
             // 页面加载完成后注入一些初始数据
-            controller.runJavaScript(
-              "receiveFromFlutter('页面加载完成！欢迎使用WebView 4.13.0');",
-            );
+
           },
           onWebResourceError: (WebResourceError error) {
             debugPrint('Web资源错误: ${error.description}');
@@ -68,19 +96,23 @@ class _WebappState extends State<Webapp> {
       ..addJavaScriptChannel(
         'Flutter',
         onMessageReceived: (JavaScriptMessage message) {
+          if (message.message == 'finish') {
+            context.pop();
+          }
+
           // 接收来自HTML的消息
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('📩 收到HTML消息: ${message.message}'),
-              duration: const Duration(seconds: 2),
-            ),
-          );
+          // ScaffoldMessenger.of(context).showSnackBar(
+          //   SnackBar(
+          //     content: Text('📩 收到HTML消息: ${message.message}'),
+          //     duration: const Duration(seconds: 2),
+          //   ),
+          // );
         },
       )
-      // ..loadRequest(Uri.parse(directory.path + '/extracted/index.html')); //远程
-      //   ..loadFlutterAsset(directory.path + '/extracted/index.html'); // 静态资源
+    // ..loadRequest(Uri.parse(directory.path + '/extracted/index.html')); //远程
+    //   ..loadFlutterAsset(directory.path + '/extracted/index.html'); // 静态资源
       ..loadFile(
-        '${directory.path}/app/${item['ID']}${item['PACKAGE_NAME'].split('#')[0]}',
+        '${directory.path}/app/${item['ID']}/${item['PACKAGE_NAME'].split('#')[0]}',
       ); // 下载解决的内容
     setState(() {
       isDir = true;

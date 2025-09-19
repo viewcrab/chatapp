@@ -12,7 +12,7 @@ class HomePage extends StatefulWidget {
   _HomePage createState() => _HomePage();
 }
 
-class _HomePage extends State<HomePage> with SingleTickerProviderStateMixin {
+class _HomePage extends State<HomePage> with SingleTickerProviderStateMixin, RouteAware  {
   int activeTabIndex = 0;
   int refreshNum = 0;
   bool forbidLR = false;
@@ -26,6 +26,8 @@ class _HomePage extends State<HomePage> with SingleTickerProviderStateMixin {
   ];
   List <Map<String, dynamic>> messages = [];
 
+
+
   @override
   void initState() {
     super.initState();
@@ -37,6 +39,18 @@ class _HomePage extends State<HomePage> with SingleTickerProviderStateMixin {
 
     _tabController.animation?.addListener(_tabAnimation);
     getMessage();
+  }
+
+  @override
+  void didPush() {
+    super.didPush();
+    print('didPush-----------');
+  }
+
+  @override
+  void didPop() {
+    super.didPopNext();
+    print('返回-----------'); // 从其他页面返回时刷新数据
   }
 
   void _handleTabChange() {
