@@ -5,6 +5,7 @@ import 'package:itv/sql/app_sql.dart';
 import 'package:itv/global/global.dart';
 import 'package:go_router/go_router.dart';
 import 'package:itv/config/config.dart';
+import 'package:itv/utils/edit_html.dart';
 class Webapp extends StatefulWidget {
   final int id;
   const Webapp({
@@ -38,6 +39,9 @@ class _WebappState extends State<Webapp> {
     if(item == null) {
       return;
     }
+    await EditHtml.saveDocJs('${directory.path}/app/APP.js');
+    await EditHtml.injectAfterTitle('${directory.path}/app/${item['ID']}/${item['PACKAGE_NAME'].split('#')[0]}', '${directory.path}/app/APP.js');
+
     controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(const Color(0x00000000))
@@ -53,31 +57,7 @@ class _WebappState extends State<Webapp> {
             setState(() {
               isLoading = true;
             });
-            if(isInit) {
-              controller.runJavaScript(
-                '''
-                window.APP = {
-                  onFinish: function () {
-                     Flutter.postMessage("finish");
-                  },
-                  getToken: function () {
-                    return '${Global().token}';
-                  },
-                  getAccessToken: function () {
-                    return '${Global().token}';
-                  },
-                  getCurrentOrgId: function () {
-                    return '${Global().orgId}';
-                  },
-                  getServerUrl: function () {
-                    return '${CONFIG["apiUrl"]}';
-                  },
-                }
-                ''',
 
-              );
-              isInit = false;
-            }
           },
           onPageFinished: (String url) {
             setState(() {
