@@ -4,7 +4,8 @@ import 'package:itv/global/global.dart';
 import 'package:itv/style/text_style.dart';
 import 'package:itv/utils/zipUtils.dart';
 import 'package:itv/components/elButton/el_button.dart';
-
+import 'package:itv/sql/app_sql.dart';
+import 'package:go_router/go_router.dart';
 class AppshopPage extends StatefulWidget {
   @override
   AppshopPageState createState() => AppshopPageState();
@@ -16,6 +17,13 @@ class AppshopPageState extends State<AppshopPage> {
   bool _hasMore = true;
   final TextEditingController _searchController = TextEditingController();
   String _searchText = '';
+  AppSql db = AppSql();
+  Map<String, dynamic> dict = {
+    "open": '打开',
+    'download': '下载',
+    'update': '升级'
+  };
+
   @override
   void initState() {
     super.initState();
@@ -37,6 +45,13 @@ class AppshopPageState extends State<AppshopPage> {
     setState(() {
       _isLoading = true;
     });
+
+    final List<Map<String, dynamic>> sqlres = await db.getAllModules();
+    final Map<String, dynamic> DICT = {};
+    sqlres.forEach((Map<String, dynamic> item) {
+      DICT[item['ID'].toString()] = item;
+    });
+
     final res = await AppApi.getAppList(
       account: Global().userCode,
       orgId: Global().orgId,
@@ -48,6 +63,18 @@ class AppshopPageState extends State<AppshopPage> {
       List<Map<String, dynamic>> searchList = [];
       newItems.forEach((Map<String, dynamic> item) {
         item['_isLoading'] = false;
+        item['_type'] = 'download';
+
+        // 查询是升级 还是打开
+        final Map<String, dynamic>? dictItem = DICT[item['ID'].toString()];
+        if (dictItem != null) {
+          item['_type'] = 'open';
+          if (int.parse(item['FILE_VERSION']) > int.parse(dictItem['FILE_VERSION'])) {
+            item['_type'] = 'update';
+          }
+        }
+
+        // 应用名称查询
         if (_searchText.length <= 0) {
           searchList.add(item);
           return;
@@ -70,17 +97,23 @@ class AppshopPageState extends State<AppshopPage> {
     setState(() {
       items[index]['_isLoading'] = true;
     });
-    final res = await AppApi.getApp(
-      ID: items[index]['ID'],
-    );
+    final res = await AppApi.getApp(ID: items[index]['ID']);
 
     if (res['success']) {
-      final zip = await ZipUtils.extractBase64Zip(res['data']['FILE_BODY'], items[index]['ID'].toString());
+      final zip = await ZipUtils.extractBase64Zip(
+        res['data']['FILE_BODY'],
+        items[index]['ID'].toString(),
+      );
       print('解压路径');
       print(zip);
+
+      // db.deleteAllModules();
+      final sqlres = await db.insertModule(items[index]);
+      // print(sqlres);
     }
     setState(() {
       items[index]['_isLoading'] = false;
+      items[index]['_type'] = 'open';
     });
   }
 
@@ -95,8 +128,6 @@ class AppshopPageState extends State<AppshopPage> {
       ),
     );
   }
-
-
 
   @override
   Widget build(BuildContext context) {
@@ -143,9 +174,12 @@ class AppshopPageState extends State<AppshopPage> {
                     ),
                   ),
                   SizedBox(width: 10),
-                  ElButton(text: "搜索", onPressed: () {
-                    _refreshData();
-                  }),
+                  ElButton(
+                    text: "搜索",
+                    onPressed: () {
+                      _refreshData();
+                    },
+                  ),
                 ],
               ),
             ),
@@ -186,10 +220,16 @@ class AppshopPageState extends State<AppshopPage> {
                                     ),
                                   ),
                                   ElButton(
-                                    text: "下载",
+                                    text: dict[items[index]['_type']],
                                     loading: items[index]['_isLoading'],
                                     onPressed: () {
+                                      final _type = items[index]['_type'];
+                                      if (_type != 'open') {
                                         _downApp(index);
+                                        return;
+                                      }
+                                      context.push('/webapp/${items[index]["ID"].toString()}');
+
                                     },
                                   ),
                                   SizedBox(width: 16),

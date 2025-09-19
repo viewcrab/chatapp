@@ -37,10 +37,14 @@ final RouteList = GoRouter(
     ),
     GoRoute(
       name: 'webapp', // Optional, add name to your routes. Allows you navigate by name instead of path
-      path: '/webapp',
+      path: '/webapp/:id',
       builder: (context, state) {
         // final params = state.extra as Map<String, dynamic>;
-        return Webapp();
+        final id = state.pathParameters['id'];
+        if(id == null) {
+           return const HomePage();
+        }
+        return Webapp(id: int.parse(id));
       },
     ),
     GoRoute(

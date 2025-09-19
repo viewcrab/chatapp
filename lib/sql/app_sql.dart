@@ -1,97 +1,16 @@
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
 
-/// 应用模块数据模型
-/// 对应数据库中的 app_modules 表
-class AppModule {
-  final String parentModuleName;
-  final String appCategory;
-  final String fileDesc;
-  final String? functionPath; // 可为空
-  final String fileName;
-  final String supportDevice;
-  final String className;
-  final String fileVersion;
-  final String isForceUpdate;
-  final String parentModuleId;
-  final String packageName;
-  final int id; // 非自增主键，由外部传入
-  final String fileType;
-  final String fileImage;
-
-  AppModule({
-    required this.parentModuleName,
-    required this.appCategory,
-    required this.fileDesc,
-    this.functionPath,
-    required this.fileName,
-    required this.supportDevice,
-    required this.className,
-    required this.fileVersion,
-    required this.isForceUpdate,
-    required this.parentModuleId,
-    required this.packageName,
-    required this.id, // 必须传入ID
-    required this.fileType,
-    required this.fileImage,
-  });
-
-  /// 将对象转换为Map，用于数据库操作
-  Map<String, dynamic> toMap() {
-    return {
-      'PARENT_MODULE_NAME': parentModuleName,
-      'APP_CATEGORY': appCategory,
-      'FILE_DESC': fileDesc,
-      'FUNCTION_PATH': functionPath,
-      'FILE_NAME': fileName,
-      'SUPPORT_DEVICE': supportDevice,
-      'CLASS_NAME': className,
-      'FILE_VERSION': fileVersion,
-      'IS_FORCE_UPDATE': isForceUpdate,
-      'PARENT_MODULE_ID': parentModuleId,
-      'PACKAGE_NAME': packageName,
-      'ID': id, // 明确指定ID
-      'FILE_TYPE': fileType,
-      'FILE_IMAGE': fileImage,
-    };
-  }
-
-  /// 从Map创建对象
-  factory AppModule.fromMap(Map<String, dynamic> map) {
-    return AppModule(
-      parentModuleName: map['PARENT_MODULE_NAME'],
-      appCategory: map['APP_CATEGORY'],
-      fileDesc: map['FILE_DESC'],
-      functionPath: map['FUNCTION_PATH'],
-      fileName: map['FILE_NAME'],
-      supportDevice: map['SUPPORT_DEVICE'],
-      className: map['CLASS_NAME'],
-      fileVersion: map['FILE_VERSION'],
-      isForceUpdate: map['IS_FORCE_UPDATE'],
-      parentModuleId: map['PARENT_MODULE_ID'],
-      packageName: map['PACKAGE_NAME'],
-      id: map['ID'], // 从map中获取ID
-      fileType: map['FILE_TYPE'],
-      fileImage: map['FILE_IMAGE'],
-    );
-  }
-
-  @override
-  String toString() {
-    return 'AppModule{fileName: $fileName, id: $id}';
-  }
-}
-
 /// 数据库帮助类
 /// 使用单例模式确保只有一个数据库实例:cite[5]:cite[9]
-class DatabaseHelper {
+class AppSql {
   // 单例实例
-  static final DatabaseHelper _instance = DatabaseHelper._internal();
-  factory DatabaseHelper() => _instance;
-  DatabaseHelper._internal();
+  static final AppSql _instance = AppSql._internal();
+  factory AppSql() => _instance;
+  AppSql._internal();
 
   static Database? _database;
-  final String _tableName = 'app_modules'; // 表名
+  final String _tableName = 'app_shops'; // 表名
 
   /// 获取数据库实例:cite[5]:cite[9]
   Future<Database> get database async {
@@ -103,7 +22,7 @@ class DatabaseHelper {
   /// 初始化数据库:cite[1]:cite[2]:cite[6]
   Future<Database> _initDatabase() async {
     // 获取数据库路径:cite[3]:cite[5]
-    String path = join(await getDatabasesPath(), 'app_modules.db');
+    String path = join(await getDatabasesPath(), 'app_shops.db');
     return await openDatabase(
       path,
       version: 1, // 版本号
@@ -115,6 +34,8 @@ class DatabaseHelper {
   Future<void> _onCreate(Database db, int version) async {
     await db.execute('''
       CREATE TABLE $_tableName (
+        INVS TEXT,
+        ATTRIBUTE TEXT,
         PARENT_MODULE_NAME TEXT,
         APP_CATEGORY TEXT,
         FILE_DESC TEXT,
@@ -126,6 +47,7 @@ class DatabaseHelper {
         IS_FORCE_UPDATE TEXT,
         PARENT_MODULE_ID TEXT,
         PACKAGE_NAME TEXT,
+        FILE_BODY TEXT,
         ID INTEGER PRIMARY KEY, -- 明确指定为主键，且非自增
         FILE_TYPE TEXT,
         FILE_IMAGE TEXT
@@ -136,28 +58,46 @@ class DatabaseHelper {
 
   /// 插入数据:cite[2]:cite[6]
   /// 由于ID非自增，需要确保传入的AppModule对象包含有效的ID
-  Future<int> insertModule(AppModule module) async {
+  Future<int> insertModule(Map<String, dynamic> module) async {
     final db = await database;
+
+    final Map<String, dynamic> data = {
+      "INVS": module['INVS'],
+      "ATTRIBUTE": module['ATTRIBUTE'],
+      "PARENT_MODULE_NAME": module['PARENT_MODULE_NAME'],
+      "APP_CATEGORY": module['APP_CATEGORY'],
+      "FILE_DESC": module['FILE_DESC'],
+      "FUNCTION_PATH": module['FUNCTION_PATH'],
+      "FILE_NAME": module['FILE_NAME'],
+      "SUPPORT_DEVICE": module['SUPPORT_DEVICE'],
+      "CLASS_NAME": module['CLASS_NAME'],
+      "FILE_VERSION": module['FILE_VERSION'],
+      "IS_FORCE_UPDATE": module['IS_FORCE_UPDATE'],
+      "PARENT_MODULE_ID": module['PARENT_MODULE_ID'],
+      "PACKAGE_NAME": module['PACKAGE_NAME'],
+      "ID": module['ID'],
+      "FILE_TYPE":  module['FILE_TYPE'],
+      "FILE_BODY":  module['FILE_BODY'],
+      "FILE_IMAGE":  module['FILE_IMAGE']
+    };
 
     // 插入数据，conflictAlgorithm指定当ID冲突时的处理策略:cite[6]:cite[9]
     return await db.insert(
       _tableName,
-      module.toMap(),
+      data,
       conflictAlgorithm: ConflictAlgorithm.replace, // 如果ID已存在则替换
     );
   }
 
   /// 查询所有数据:cite[2]:cite[9]
-  Future<List<AppModule>> getAllModules() async {
+  Future<List<Map<String, dynamic>>> getAllModules() async {
     final db = await database;
     final List<Map<String, dynamic>> maps = await db.query(_tableName);
-    return List.generate(maps.length, (i) {
-      return AppModule.fromMap(maps[i]);
-    });
+    return maps;
   }
 
   /// 根据ID查询特定数据:cite[4]:cite[8]
-  Future<AppModule?> getModuleById(int id) async {
+  Future<Map<String, dynamic>?> getModuleById(int id) async {
     final db = await database;
     final List<Map<String, dynamic>> maps = await db.query(
       _tableName,
@@ -165,19 +105,19 @@ class DatabaseHelper {
       whereArgs: [id],
     );
     if (maps.isNotEmpty) {
-      return AppModule.fromMap(maps.first);
+      return maps.first;
     }
     return null;
   }
 
   /// 根据ID更新数据:cite[4]:cite[8]
-  Future<int> updateModule(AppModule module) async {
+  Future<int> updateModule(Map<String, dynamic> module) async {
     final db = await database;
     return await db.update(
       _tableName,
-      module.toMap(),
+      module,
       where: 'ID = ?',
-      whereArgs: [module.id], // 使用模块的ID作为更新条件
+      whereArgs: [module['ID']], // 使用模块的ID作为更新条件
     );
   }
 
@@ -225,7 +165,7 @@ class DatabaseHelper {
     );
 
     // 使用数据库帮助类
-    DatabaseHelper dbHelper = DatabaseHelper();
+    AppSql dbHelper = AppSql();
 
     // 插入数据
     await dbHelper.insertModule(newModule);

@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:path_provider/path_provider.dart';
-
+import 'package:itv/sql/app_sql.dart';
 class Webapp extends StatefulWidget {
-  const Webapp({super.key, url});
+  final int id;
+  const Webapp({
+    super.key,
+    required this.id,
+  });
   @override
   State<Webapp> createState() => _WebappState();
 }
@@ -13,17 +17,24 @@ class _WebappState extends State<Webapp> {
   double loadingProgress = 0;
   bool isLoading = true;
   bool isDir = false;
+  int _id = 0;
+
+  AppSql db = AppSql();
 
   @override
   void initState() {
     super.initState();
+    _id = widget.id;
     setCtrl();
   }
 
   void setCtrl() async {
     // 初始化WebViewController
     final directory = await getApplicationDocumentsDirectory();
-
+    final Map<String, dynamic>? item = await db.getModuleById(_id);
+    if(item == null) {
+      return;
+    }
     controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(const Color(0x00000000))
@@ -69,7 +80,7 @@ class _WebappState extends State<Webapp> {
       // ..loadRequest(Uri.parse(directory.path + '/extracted/index.html')); //远程
       //   ..loadFlutterAsset(directory.path + '/extracted/index.html'); // 静态资源
       ..loadFile(
-        '/data/user/0/com.example.itv/app_flutter/app/375/paperlessReceipt.html',
+        '${directory.path}/app/${item['ID']}${item['PACKAGE_NAME'].split('#')[0]}',
       ); // 下载解决的内容
     setState(() {
       isDir = true;
