@@ -12,7 +12,7 @@ class HomePage extends StatefulWidget {
   _HomePage createState() => _HomePage();
 }
 
-class _HomePage extends State<HomePage> with SingleTickerProviderStateMixin, RouteAware  {
+class _HomePage extends State<HomePage> with SingleTickerProviderStateMixin, RouteAware, AutomaticKeepAliveClientMixin  {
   int activeTabIndex = 0;
   int refreshNum = 0;
   bool forbidLR = false;
@@ -25,7 +25,8 @@ class _HomePage extends State<HomePage> with SingleTickerProviderStateMixin, Rou
     {'icon': 0xe99d, 'label': '我的', 'sum': 0},
   ];
   List <Map<String, dynamic>> messages = [];
-
+  @override
+  bool get wantKeepAlive => true;
 
 
   @override
@@ -194,7 +195,6 @@ class _HomePage extends State<HomePage> with SingleTickerProviderStateMixin, Rou
                 setState(() {
                   activeTabIndex = val;
                   _tabController.animateTo(val);
-
                 });
               },
             ),

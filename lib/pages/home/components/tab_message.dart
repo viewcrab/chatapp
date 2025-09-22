@@ -14,17 +14,20 @@ class TabMessage extends StatefulWidget {
   _TabMessageState createState() => _TabMessageState();
 }
 
-class _TabMessageState extends State<TabMessage> {
+class _TabMessageState extends State<TabMessage> with AutomaticKeepAliveClientMixin {
   // List<String> _items = List.generate(20, (i) => "Item ${i + 1}");
   List<Map<String, dynamic>> _items = [];
   bool _isLoading = false;
   bool _hasMore = true;
 
   @override
+  bool get wantKeepAlive => true;
+
+  @override
   void initState() {
     super.initState();
     _items = widget.items;
-
+    print('restart--------------------------------1-------------------');
   }
 
   @override

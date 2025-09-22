@@ -59,16 +59,21 @@ class _LoginPageState extends State<LoginPage> {
         _isLoading = true;
       });
       // 模拟登录过程
-      final res = await CommonApi.loginUser(account: _usernameController.text, secrectKey: _passwordController.text);
-      if(res['code'] == '0') {
-        _saveLoginInfo();
-        Global().updateToken(res['data']['accessToken']);
-        Global().updateUserCode(res['data']['userCode']);
-        Global().updateUserName(res['data']['userName']);
-        if (!mounted) return;
-        print('跳转1');
-        _getUserMessage(context);
+      print('-------------------------');
+      try {
+        final res = await CommonApi.loginUser(account: _usernameController.text, secrectKey: _passwordController.text);
+        if(res['code'] == '0') {
+          _saveLoginInfo();
+          Global().updateToken(res['data']['accessToken']);
+          Global().updateUserCode(res['data']['userCode']);
+          Global().updateUserName(res['data']['userName']);
+          if (!mounted) return;
+          _getUserMessage(context);
+        }
+      } catch (e) {
+        print(e);
       }
+
       //
       // // 保存登录信息
       // await _saveLoginInfo();
@@ -77,13 +82,6 @@ class _LoginPageState extends State<LoginPage> {
         _isLoading = false;
       });
 
-      // 登录成功，跳转到主页
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('登录成功！'),
-          backgroundColor: Colors.green,
-        ),
-      );
 
       // 这里可以添加跳转到主页的代码
       // Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => HomePage()));

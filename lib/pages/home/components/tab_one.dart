@@ -1,25 +1,35 @@
 import 'package:flutter/material.dart';
+import 'package:itv/sql/app_sql.dart';
+import 'package:go_router/go_router.dart';
+import 'package:itv/utils/zipUtils.dart';
+import 'package:itv/api/app.api.dart';
+import 'package:itv/global/global.dart';
 
 class TabOne extends StatefulWidget {
   @override
   _TabOneState createState() => _TabOneState();
 }
 
-class _TabOneState extends State<TabOne> with RouteAware {
-  List<String> _items = List.generate(20, (i) => "Item ${i + 1}");
+class _TabOneState extends State<TabOne> with RouteAware, AutomaticKeepAliveClientMixin {
+  List<Map<String, dynamic>> items = [];
   bool _isLoading = false;
   bool _hasMore = true;
+  AppSql db = AppSql();
   final ScrollController _scrollController = ScrollController();
+
+
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void initState() {
     super.initState();
-    _scrollController.addListener(_scrollListener);
+    print('restart---------------------------------------------------');
+    _refreshData();
   }
 
   @override
   void dispose() {
-    _scrollController.removeListener(_scrollListener);
     _scrollController.dispose();
     super.dispose();
   }
@@ -27,49 +37,95 @@ class _TabOneState extends State<TabOne> with RouteAware {
   @override
   void deactivate() {
     super.deactivate();
-    print('----web------------');
   }
 
-  void _scrollListener() {
-    if (_scrollController.position.pixels ==
-            _scrollController.position.maxScrollExtent &&
-        !_isLoading &&
-        _hasMore) {
-      _loadMoreData();
+  List<Map<String, dynamic>> categorizeByParentModule(
+    List<Map<String, dynamic>> data,
+    Map<String, dynamic> dict,
+  ) {
+    // 创建一个Map来存储分类结果，键为PARENT_MODULE_NAME，值为对应的数据列表
+    Map<String, List<Map<String, dynamic>>> categorizedMap = {};
+
+    if (data.isEmpty) {
+      return data;
     }
+    // 遍历原始数据
+    data.forEach((item) {
+      String parentModuleName = item['PARENT_MODULE_NAME'] ?? '未分类';
+
+      // 如果该PARENT_MODULE_NAME还没有在Map中，则创建一个空列表
+      if (!categorizedMap.containsKey(parentModuleName)) {
+        categorizedMap[parentModuleName] = [];
+      }
+
+      Map<String, dynamic> mutableMap = Map.from(item);
+      mutableMap['FILE_IMAGE'] = dict[item['ID'].toString()]['FILE_IMAGE'];
+      // 将当前项添加到对应的列表中
+      categorizedMap[parentModuleName]!.add(mutableMap);
+    });
+
+    // 将Map转换为所需的列表格式
+    List<Map<String, dynamic>> result = [];
+    categorizedMap.forEach((key, value) {
+      result.add({'PARENT_MODULE_NAME': key, 'CHILDREN': value});
+    });
+
+    return result;
   }
 
-
-
-  // 下拉刷新
-  Future<void> _refreshData() async {
-    await Future.delayed(Duration(seconds: 2)); // 模拟网络请求
+  // 下截
+  Future<void> _downApp(int index) async {
     setState(() {
-      _items = List.generate(20, (i) => "Refreshed Item ${i + 1}");
-      _hasMore = true; // 重置加载更多状态
+      items[index]['_isLoading'] = true;
+    });
+    final res = await AppApi.getApp(ID: items[index]['ID']);
+
+    if (res['success']) {
+      final zip = await ZipUtils.extractBase64Zip(
+        res['data']['FILE_BODY'],
+        items[index]['ID'].toString(),
+      );
+
+      // db.deleteAllModules();
+      final sqlres = await db.insertModule(items[index]);
+      // print(sqlres);
+    }
+    setState(() {
+      items[index]['_isLoading'] = false;
+      items[index]['_type'] = 'open';
     });
   }
 
-  // 上拉加载更多
-  Future<void> _loadMoreData() async {
-    if (_isLoading || !_hasMore) return;
+  // 下拉刷新
+  Future<void> _refreshData() async {
+    setState(() {
+      _isLoading = true;
+    });
+    final Map<String, dynamic> DICT = {}; // 所有应用索引
+    final Map<String, dynamic> TYPEDICT = {}; //类型索引
+    final res = await AppApi.getAppList(
+      account: Global().userCode,
+      orgId: Global().orgId,
+    );
 
-    setState(() => _isLoading = true);
-
-    await Future.delayed(Duration(seconds: 2)); // 模拟网络请求
-
-    if (mounted) {
-      setState(() {
-        _items.addAll(
-            List.generate(10, (i) => "New Item ${_items.length + i + 1}"));
-        _isLoading = false;
-
-        // 模拟数据加载完毕的情况（实际项目中根据API返回判断）
-        if (_items.length >= 50) {
-          _hasMore = false;
-        }
+    if (res['success']) {
+      res['data'].cast<Map<String, dynamic>>().forEach((
+        Map<String, dynamic> item,
+      ) {
+        DICT[item['ID'].toString()] = item;
       });
     }
+
+    final List<Map<String, dynamic>> sqlres = await db.getAllModules();
+    if (sqlres.isEmpty) return;
+    final List<Map<String, dynamic>> result = categorizeByParentModule(
+      sqlres,
+      DICT,
+    );
+    setState(() {
+      items = result;
+      _isLoading = false;
+    });
   }
 
   @override
@@ -77,17 +133,65 @@ class _TabOneState extends State<TabOne> with RouteAware {
     return RefreshIndicator(
       onRefresh: _refreshData,
       child: ListView.builder(
-        controller: _scrollController,
-        itemCount: _items.length + 1, // 多一个用于显示加载指示器
+        itemCount: items.length, // 多一个用于显示加载指示器
         itemBuilder: (context, index) {
-          if (index == _items.length) {
-            return _buildLoader();
-          }
-          return ListTile(title: Text(_items[index]));
-
-          //Column(children: [Text(_items[index])]);
-
-          // ListTile(title: Text(_items[index]));
+          final childrenItem = items[index]['CHILDREN'];
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 0),
+                child: Text(items[index]['PARENT_MODULE_NAME']),
+              ),
+              Container(
+                padding: EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 16.0),
+                child: Wrap(
+                  spacing: 0,
+                  runSpacing: 0,
+                  children: List.generate(childrenItem.length, (subIndex) {
+                    return FractionallySizedBox(
+                      widthFactor: 0.3333333, // 33.33% - 间距
+                      child: InkWell(
+                        onLongPress: () {
+                          print('长按事件触发');
+                          // 处理长按逻辑
+                        },
+                        onTap: () {
+                          context.push('/webapp/${childrenItem[subIndex]["ID"].toString()}');
+                          print('带水波纹效果的点击');
+                        },
+                        splashColor: Colors.blue, // 水波纹颜色
+                        highlightColor: Colors.blue, // 高亮颜色
+                        child: Column(
+                          children: [
+                            Center(
+                              child: Image.network(
+                                childrenItem[subIndex]['FILE_IMAGE'],
+                                width: 50,
+                                height: 50,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return Image.asset(
+                                    // 加载失败时显示本地图片
+                                    'assets/logo_round.png',
+                                    width: 50,
+                                    height: 50,
+                                    fit: BoxFit.cover,
+                                  );
+                                },
+                              ),
+                            ),
+                            Center(
+                              child: Text(childrenItem[subIndex]['FILE_NAME']),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+                ),
+              ),
+            ],
+          );
         },
       ),
     );

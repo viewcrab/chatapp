@@ -104,8 +104,6 @@ class AppshopPageState extends State<AppshopPage> {
         res['data']['FILE_BODY'],
         items[index]['ID'].toString(),
       );
-      print('解压路径');
-      print(zip);
 
       // db.deleteAllModules();
       final sqlres = await db.insertModule(items[index]);
