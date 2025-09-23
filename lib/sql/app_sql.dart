@@ -110,6 +110,24 @@ class AppSql {
     return null;
   }
 
+  Future<List<Map<String, dynamic>>> getModulesView(List<String> names) async {
+    if (names.isEmpty) {
+      return [];
+    }
+
+    final db = await database;
+
+    // 创建占位符字符串，例如 "?,?,?,?"
+    final placeholders = List.generate(names.length, (_) => 'PACKAGE_NAME LIKE ?').join(' OR ');
+
+    final List<Map<String, dynamic>> maps = await db.query(
+      _tableName,
+      where: placeholders, // 使用IN查询多个ID
+      whereArgs: names.map((name) => '%$name%').toList(),
+    );
+    return maps;
+  }
+
   /// 根据ID更新数据:cite[4]:cite[8]
   Future<int> updateModule(Map<String, dynamic> module) async {
     final db = await database;

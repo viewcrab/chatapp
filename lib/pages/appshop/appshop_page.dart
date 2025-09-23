@@ -175,7 +175,8 @@ class AppshopPageState extends State<AppshopPage> {
                   ElButton(
                     text: "搜索",
                     onPressed: () {
-                      _refreshData();
+                      context.pop();
+                      // _refreshData();
                     },
                   ),
                 ],

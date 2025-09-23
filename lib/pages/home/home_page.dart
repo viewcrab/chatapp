@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import './components/tab.dart';
-import './components/tab_one.dart';
+import './components/my_app.dart';
 import './components/tab_message.dart';
+import './components/my.dart';
 import 'package:itv/api/common.api.dart';
 import 'package:itv/global/global.dart';
 import 'package:go_router/go_router.dart';
+import 'package:itv/routes/routes.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -27,31 +29,52 @@ class _HomePage extends State<HomePage> with SingleTickerProviderStateMixin, Rou
   List <Map<String, dynamic>> messages = [];
   @override
   bool get wantKeepAlive => true;
+  late RouteObserver<ModalRoute<void>> _routeObserver;
+  int messageVersion = 0;
+  bool appVersion = false; // 用于通知道myapp tab刷新
 
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(
-      length: 2, // 标签数量
+      length: 3, // 标签数量
       vsync: this, // 提供动画帧回调
     );
     _tabController.addListener(_handleTabChange);
-
     _tabController.animation?.addListener(_tabAnimation);
     getMessage();
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // 订阅路由观察者，监听当前页面的路由变化
+    routeObserver.subscribe(this, ModalRoute.of(context)!);
+  }
+  @override
   void didPush() {
     super.didPush();
-    print('didPush-----------');
   }
 
   @override
   void didPop() {
+    super.didPop();// 从其他页面返回时刷新数据
+  }
+
+  @override
+  void didPopNext() {
     super.didPopNext();
-    print('返回-----------'); // 从其他页面返回时刷新数据
+    final routeStack = Navigator.of(context).widget.pages;
+    if (routeStack.isNotEmpty) {
+      // 最后一个被弹出的路由就是来源路由
+      final lastRoute = routeStack.last;
+      if (lastRoute.name == 'appshop') {
+        setState(() {
+          appVersion = !appVersion;
+        });
+      }
+    }
   }
 
   void _handleTabChange() {
@@ -71,14 +94,15 @@ class _HomePage extends State<HomePage> with SingleTickerProviderStateMixin, Rou
     } else {
       targetIndex = currentPosition.floor(); // 向左滑取下限（如 1.7 → 1）
     }
-
   }
+
 
   @override
   void dispose() {
+    super.dispose();
     _tabController.removeListener(_handleTabChange);
     _tabController.dispose();
-    super.dispose();
+    routeObserver.unsubscribe(this);
   }
 
 
@@ -96,28 +120,32 @@ class _HomePage extends State<HomePage> with SingleTickerProviderStateMixin, Rou
               newMessages.add({
                 'label': '到货接收',
                 'sum': item['orderNum'],
-                'icon': 'assets/index_zujiechaxun.png'
+                'icon': 'assets/index_zujiechaxun.png',
+                'type': 1
               });
               break;
             case 2:
               newMessages.add({
                 'label': '退货接收',
                 'sum': item['orderNum'],
-                'icon': 'assets/index_guihuanchaxun.png'
+                'icon': 'assets/index_guihuanchaxun.png',
+                'type': 2
               });
               break;
             case 3:
               newMessages.add({
                 'label': '拣货出库',
                 'sum': item['orderNum'],
-                'icon': 'assets/index_pandianchaxun.png'
+                'icon': 'assets/index_pandianchaxun.png',
+                'type': 3
               });
               break;
             case 4:
               newMessages.add({
                 'label': 'checkTitle',
                 'sum': item['orderNum'],
-                'icon': 'assets/index_huishouchaxun.png'
+                'icon': 'assets/index_huishouchaxun.png',
+                'type': 4
               });
               break;
           }
@@ -135,42 +163,10 @@ class _HomePage extends State<HomePage> with SingleTickerProviderStateMixin, Rou
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     return Scaffold(
       backgroundColor: Colors.blue,
-      appBar: AppBar(
-        title: const Text(
-          '消息',
-          style: TextStyle(color: Colors.white, fontSize: 16),
-        ),
 
-        actions: [
-          IconButton(
-            icon: Icon(Icons.menu),
-            color: Colors.white,
-            onPressed: () {
-              context.push('/appshop');
-            }, // 必须设为null，由PopupMenuButton接管点击
-          )
-
-          // PopupMenuButton<String>(
-          //   position: PopupMenuPosition.under,
-          //   child: const IconButton(
-          //     icon: Icon(Icons.menu),
-          //     color: Colors.white,
-          //     onPressed: () => {
-          //       context.push('/appshop');
-          //     }, // 必须设为null，由PopupMenuButton接管点击
-          //   ),
-          //   itemBuilder: (context) => [
-          //     // const PopupMenuItem(value: 'settings', child: Text('设置')),
-          //     // const PopupMenuItem(value: 'logout', child: Text('退出登录')),
-          //   ],
-          //),
-        ],
-        backgroundColor: Colors.blue,
-        elevation: 10,
-        centerTitle: true,
-      ),
       body: Container(
         color: Color(0xffeeeeee),
         child: Column(
@@ -182,9 +178,14 @@ class _HomePage extends State<HomePage> with SingleTickerProviderStateMixin, Rou
                 physics: forbidLR ? const NeverScrollableScrollPhysics() : null,
                 children: [
                   TabMessage(
-                  items: messages,
+                    items: messages,
+                    version: messageVersion,
                     refresh: getMessage,
-                ), TabOne()],
+                ), MyApp(
+                    version: appVersion,
+                  ),
+                My()
+                ],
               ),
             ),
 

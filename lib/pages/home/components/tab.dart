@@ -22,6 +22,7 @@ class _HomeTab extends State<HomeTab> {
   // 内部状态
   late int _index;
   late List<Map<String, dynamic>> _tabs;
+  late int _version;
   @override
   void initState() {
     super.initState();
@@ -45,6 +46,7 @@ class _HomeTab extends State<HomeTab> {
         _tabs = widget.tabs;
       });
     }
+
 
   }
 

@@ -71,16 +71,16 @@ class _LoginPageState extends State<LoginPage> {
           _getUserMessage(context);
         }
       } catch (e) {
-        print(e);
+        setState(() {
+          _isLoading = false;
+        });
       }
 
       //
       // // 保存登录信息
       // await _saveLoginInfo();
 
-      setState(() {
-        _isLoading = false;
-      });
+
 
 
       // 这里可以添加跳转到主页的代码
@@ -96,6 +96,9 @@ class _LoginPageState extends State<LoginPage> {
         Global().updateOrgId(res['data']['user']['invOrgId']);
         if (!mounted) return;
         context.go('/home');
+        setState(() {
+          _isLoading = false;
+        });
     }
   }
 

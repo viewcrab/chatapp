@@ -84,7 +84,7 @@ class EditHtml {
                      return '${CONFIG["apiUrl"]}';
                   },
                   getLanguage: function() {
-                     return '${CONFIG["apiUrl"]}';
+                     return 'zh';
                   }
                 }
     ''';
