@@ -33,3 +33,18 @@ Tools • Dart 3.9.0 • DevTools 2.48.0
 
 
 https://anapi-uat.annto.com/api-oss/public/oss/file/hashDownload/1758009617342_2f09b650-92d3-11f0-a46a-0cda411d44b3.zip
+
+
+'''
+基本跳转	Get.to(NextPage())	跳转到新页面，新页面位于栈顶，可返回。	普通页面跳转。
+Get.toNamed("/next")	通过路由名跳转，新页面位于栈顶，可返回。	使用命名路由的跳转。
+替换跳转	Get.off(NextPage())	跳转到新页面，并关闭当前页面（替换栈顶）。	登录页跳转到主页，防止返回登录页。
+Get.offNamed("/next")	通过路由名跳转，并关闭当前页面。	同Get.off，但用于命名路由。
+清栈跳转	Get.offAll(NextPage())	跳转到新页面，并关闭所有之前页面。	退出应用前跳转到首页或清除所有中间页。
+Get.offAllNamed("/next")	通过路由名跳转，并关闭所有之前页面。	同Get.offAll，但用于命名路由。
+精准跳转	Get.offUntil(...)	跳转到新页面，并关闭栈内页面直到满足条件。	从购物流程中直接返回到商品主页。
+Get.offNamedUntil("/next", ...)	通过路由名跳转，并关闭栈内页面直到满足条件。	同Get.offUntil，但用于命名路由。
+Get.offAndToNamed("/next")	关闭当前页面，然后跳转到新页面。	在B页面关闭自身并跳转到C页面，从C返回A。
+返回操作	Get.back()	返回上一个页面。	普通的返回操作。
+Get.until(...)	返回到栈中第一个满足条件的页面。
+'''

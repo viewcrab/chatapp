@@ -1,0 +1,5 @@
+{
+  "hello": "hello",
+  "greeting": "Welcome, {name}!",
+  "lang": 'language'
+}

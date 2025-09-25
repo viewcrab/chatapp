@@ -23,8 +23,8 @@ class _HomePage extends State<HomePage> with SingleTickerProviderStateMixin, Rou
   double _previousPosition = 0.0;
   List<Map<String, dynamic>> tabs = [
     {'icon': 0xe98d, 'label': '消息', 'sum': 0},
-    {'icon': 0xe98d, 'label': '应用', 'sum': 0},
-    {'icon': 0xe99d, 'label': '我的', 'sum': 0},
+    {'icon': 0xe62c, 'label': '应用', 'sum': 0},
+    {'icon': 0xe602, 'label': '我的', 'sum': 0},
   ];
   List <Map<String, dynamic>> messages = [];
   @override
@@ -154,8 +154,8 @@ class _HomePage extends State<HomePage> with SingleTickerProviderStateMixin, Rou
       setState(() {
         tabs = [
           {'icon': 0xe98d, 'label': '消息', 'sum': num},
-          {'icon': 0xe98d, 'label': '应用', 'sum': 0},
-          {'icon': 0xe99d, 'label': '我的', 'sum': 0},
+          {'icon': 0xe62c, 'label': '应用', 'sum': 0},
+          {'icon': 0xe602, 'label': '我的', 'sum': 0},
         ];
         messages = newMessages;
       });
@@ -166,7 +166,6 @@ class _HomePage extends State<HomePage> with SingleTickerProviderStateMixin, Rou
     super.build(context);
     return Scaffold(
       backgroundColor: Colors.blue,
-
       body: Container(
         color: Color(0xffeeeeee),
         child: Column(

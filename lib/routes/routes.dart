@@ -15,98 +15,89 @@ import 'package:itv/pages/sql/createUser/createUser_page.dart';
 import 'package:itv/pages/webapp/webapp.dart';
 import 'package:itv/pages/login/login_page.dart';
 import 'package:itv/pages/appshop/appshop_page.dart';
-
+import 'package:itv/pages/user/info/user_info.dart';
+import 'package:itv/pages/user/code/user_code.dart';
+import 'package:itv/pages/user/setting/user_setting.dart';
+import 'package:get/get.dart'; // 引入 GetX
 // GoRouter configuration
 final RouteObserver<ModalRoute<void>> routeObserver = RouteObserver<ModalRoute<void>>();
 
+// class AuthMiddleware extends GetMiddleware {
+//   @override
+//   RouteSettings? redirect(String? route) {
+//     // 检查用户登录状态，这里假设有一个AuthService
+//     return AuthService.to.isLoggedIn ? null : RouteSettings(name: '/login');
+//   }
+// }
 
-final RouteList = GoRouter(
-  initialLocation: '/',
-  observers: [routeObserver],
-  routes: [
-    GoRoute(
-      name: 'index', // Optional, add name to your routes. Allows you navigate by name instead of path
-      path: '/',
-      builder: (context, state) => const IndexPage(),
-      redirect: (context, state) => '/login',
+final RouteList = [
+  GetPage(
+      name: '/', // Opt
+      page: () => LoginPage(),
     ),
-    GoRoute(
-      name: 'home', // Optional, add name to your routes. Allows you navigate by name instead of path
-      path: '/home',
-      builder: (context, state) => const HomePage(),
+  GetPage(
+      name: '/home',
+      page: () => const HomePage(),
       // redirect: (context, state) => '/appshop',
     ),
-    GoRoute(
-      name: 'appshop', // Optional, add name to your routes. Allows you navigate by name instead of path
-      path: '/appshop',
-      builder: (context, state) => AppshopPage(),
+  GetPage(
+      name: '/appshop',
+      page: () => AppshopPage(),
     ),
-    GoRoute(
-      name: 'webapp', // Optional, add name to your routes. Allows you navigate by name instead of path
-      path: '/webapp/:id',
-      builder: (context, state) {
-        // final params = state.extra as Map<String, dynamic>;
-        final id = state.pathParameters['id'];
-        if(id == null) {
-           return const HomePage();
-        }
-        return Webapp(id: int.parse(id));
-      },
+  GetPage(
+      name: '/webapp/:id',
+      page: () =>  Webapp(id: 1),
     ),
-    GoRoute(
-      name: 'login', // Optional, add name to your routes. Allows you navigate by name instead of path
-      path: '/login',
-      builder: (context, state) {
-        // final params = state.extra as Map<String, dynamic>;
-        return LoginPage();
-      },
+  GetPage(
+      name: '/browser',
+      page: () => const BrowserPage(),
     ),
-    GoRoute(
-      name: 'browser', // Optional, add name to your routes. Allows you navigate by name instead of path
-      path: '/browser',
-      builder: (context, state) => const BrowserPage(),
+  GetPage(
+      name: '/wechat',
+      page: () => const WeChat(),
     ),
-    GoRoute(
-      name: 'wechat', // Optional, add name to your routes. Allows you navigate by name instead of path
-      path: '/wechat',
-      builder: (context, state) => const WeChat(),
+  GetPage(
+    name: '/side/item',
+      page: () => SideItem(),
     ),
-    GoRoute(
-      name: 'sideItem', // Optional, add name to your routes. Allows you navigate by name instead of path
-      path: '/side/item',
-      builder: (context, state) => SideItem(),
+  GetPage(
+    name: '/waterfall',
+      page: () => const Waterfall(),
     ),
-    GoRoute(
-      name: 'waterfall', // Optional, add name to your routes. Allows you navigate by name instead of path
-      path: '/waterfall',
-      builder: (context, state) => const Waterfall(),
-    ),
-    GoRoute(
-      name: 'loading', // Optional, add name to your routes. Allows you navigate by name instead of path
-      path: '/loading',
-      builder: (context, state) => const LoadingPage(),
+  GetPage(
+    name: '/loading',
+      page: () => const LoadingPage(),
     ),
 
-    GoRoute(
-      name: 'settings',
-      path: '/settings',
-      builder: (context, state) => const SettingsPage(),
+  GetPage(
+      name: '/settings',
+      page: () => const SettingsPage(),
     ),
-    GoRoute(
-      name: 'profile',
-      path: '/profile',
-      builder: (context, state) => const ProfilePage(),
+  GetPage(
+
+      name: '/profile',
+      page: () => const ProfilePage(),
     ),
     // 数据库路由
-    GoRoute(
-      name: 'sql', // Optional, add name to your routes. Allows you navigate by name instead of path
-      path: '/sql',
-      builder: (context, state) => const SqlPage(),
+  GetPage(
+
+      name: '/sql',
+      page: () => const SqlPage(),
     ),
-    GoRoute(
-      name: 'createUser', // Optional, add name to your routes. Allows you navigate by name instead of path
-      path: '/sql/create/user',
-      builder: (context, state) => const CreateUserPage(),
+  GetPage(
+      name: '/sql/create/user',
+      page: () => const CreateUserPage(),
     ),
-  ],
-);
+  GetPage(
+      name: '/user/info',
+      page: () => const UserInfo(),
+    ),
+  GetPage( // Optional, add name to your routes. Allows you navigate by name instead of path
+      name: '/user/code',
+      page: () => const UserCode(),
+    ),
+  GetPage(
+      name: '/user/setting',
+      page: () => const UserSetting(),
+    ),
+  ];

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:itv/api/common.api.dart';
 import 'package:itv/global/global.dart';
-import 'package:go_router/go_router.dart';
+import 'package:get/get.dart'; // 引入 GetX
 class LoginPage extends StatefulWidget {
   const LoginPage({Key? key}) : super(key: key);
 
@@ -59,7 +59,6 @@ class _LoginPageState extends State<LoginPage> {
         _isLoading = true;
       });
       // 模拟登录过程
-      print('-------------------------');
       try {
         final res = await CommonApi.loginUser(account: _usernameController.text, secrectKey: _passwordController.text);
         if(res['code'] == '0') {
@@ -76,29 +75,27 @@ class _LoginPageState extends State<LoginPage> {
         });
       }
 
-      //
-      // // 保存登录信息
-      // await _saveLoginInfo();
-
-
-
-
-      // 这里可以添加跳转到主页的代码
-      // Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => HomePage()));
     }
   }
 
   Future<void> _getUserMessage(BuildContext context) async {
-    final res = await CommonApi.getUserMessage(userCode: Global().userCode);
-    if (res['code'] == '0') {
+    try {
+      final res = await CommonApi.getUserMessage(userCode: Global().userCode);
+      if (res['code'] == '0') {
         Global().updateParkCode(res['data']['user']['industryParks']);
         Global().updateParkList(res['data']['userOrgs']['data'].cast<Map<String, dynamic>>());
         Global().updateOrgId(res['data']['user']['invOrgId']);
         if (!mounted) return;
-        context.go('/home');
+
+        Get.offAllNamed("/home");
         setState(() {
           _isLoading = false;
         });
+      }
+    } catch(e) {
+      setState(() {
+        _isLoading = false;
+      });
     }
   }
 

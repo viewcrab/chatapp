@@ -1,0 +1,5 @@
+{
+  "hello": "你好",
+  "greeting": "欢迎, {name}!",
+  "lang": "语言"
+}

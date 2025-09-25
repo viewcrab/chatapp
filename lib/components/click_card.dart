@@ -4,13 +4,15 @@ class ClickableCard extends StatelessWidget {
   final String subtitle;
   final IconData icon;
   final Function() onTap;
+  final Color? backgroundColor;
 
   const ClickableCard({
     super.key,
     required this.title,
     required this.subtitle,
     required this.icon,
-    required this.onTap
+    required this.onTap,
+    this.backgroundColor = Colors.transparent
   });
 
   @override

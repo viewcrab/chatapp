@@ -3,11 +3,13 @@ class ElButton extends StatefulWidget {
   final String text;
   final bool loading;
   final Function() onPressed;
+  final Color? backgroundColor;
   const ElButton({
     super.key,
     required this.text,
     this.loading = false,
     required this.onPressed,
+    this.backgroundColor = Colors.blue
   });
 
   @override
@@ -50,7 +52,7 @@ class ElButtonState extends State<ElButton> {
         widget.onPressed();
       },
       style: ElevatedButton.styleFrom(
-        backgroundColor: Colors.blue.shade600,
+        backgroundColor: widget.backgroundColor ?? Colors.blue,
         foregroundColor: Colors.white,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(4),

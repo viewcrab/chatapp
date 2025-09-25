@@ -1,0 +1,3 @@
+arb-dir: lib/lang # 指定.arb文件所在目录
+template-arb-file: app_en.arb # 指定模板文件（通常为英文）
+output-localization-file: app_localizations.dart # 指定生成的Dart文件名

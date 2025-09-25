@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../style/text_style.dart';
+import 'package:itv/style/text_style.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 class HomeTab extends StatefulWidget {
@@ -64,6 +64,7 @@ class _HomeTab extends State<HomeTab> {
 
           return [
             Expanded(
+              flex: 1,
               child: Center(
                 child: InkWell(
                   onTap: () {
@@ -87,7 +88,7 @@ class _HomeTab extends State<HomeTab> {
                           // offset: const Offset(20, -5),
                           child: Column(
                             children: [
-                              Icon(customIcon),
+                              Icon(customIcon, color:  _index == index ? Colors.blue : Color(0xFF333333)  ),
                               Text(tab['label']),
                             ],
                           ),

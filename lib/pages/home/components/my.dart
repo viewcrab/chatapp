@@ -1,11 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:itv/style/text_style.dart';
-import 'package:itv/sql/app_sql.dart';
 import 'package:go_router/go_router.dart';
-import 'package:itv/utils/zipUtils.dart';
-import 'package:itv/api/app.api.dart';
+import 'package:itv/components/click_link.dart';
 import 'package:itv/global/global.dart';
-import 'package:itv/components/click_card.dart';
 class My extends StatefulWidget {
   final bool version;
   const My({super.key, this.version = false});
@@ -34,13 +30,72 @@ class _MyState extends State<My> with AutomaticKeepAliveClientMixin {
             color: Colors.blue, // 顶部状态栏背景色
             height: MediaQuery.of(context).padding.top,
           ),
-          ClickableCard(
-            title: '新闻资讯',
-            subtitle: '查看最新时事新闻',
-            icon: Icons.newspaper,
-            onTap: () {
-            },
+
+          Container(
+            color: Colors.white,
+            child:  ClickLink(
+              title: Global().userName,
+              fontSize: 20,
+              backgroundColor: Colors.white,
+              padding: const  EdgeInsets.fromLTRB(16, 30, 16, 30),
+              leftIcon: Image.asset(
+                // 加载失败时显示本地图片
+                'assets/touxiang@3x.png',
+                width: 80,
+                height: 80,
+                fit: BoxFit.cover,
+              ),
+              onTap: () {
+                context.push('/user/info');
+              },
+            ),
           ),
+          SizedBox(height: 10),
+          Container(
+            color: Colors.white,
+            child: Column(
+              children: [
+                ClickLink(
+                  title: '帐户',
+                  backgroundColor: Colors.white,
+                  icon: 0xe605,
+                  onTap: () {
+                    context.push('/user/code');
+                  },
+                ),
+                const Divider(
+                  // 这里使用 Divider
+                  height: 1, // 分隔线区域的高度
+                  thickness: 1, // 分隔线的粗细
+                  color: Color(0xFFEEEEEE), // 分隔线的颜色
+                ),
+                ClickLink(
+                  title: '设置',
+                  backgroundColor: Colors.white,
+                  icon: 0xe74c,
+                  onTap: () {
+                    context.push('/user/setting');
+                  },
+                ),
+                const Divider(
+                  // 这里使用 Divider
+                  height: 1, // 分隔线区域的高度
+                  thickness: 1, // 分隔线的粗细
+                  color: Color(0xFFEEEEEE), // 分隔线的颜色
+                ),
+                ClickLink(
+                  title: '组织',
+                  backgroundColor: Colors.white,
+                  icon: 0xe7b5,
+                  onTap: () {
+                  },
+                ),
+              ],
+            )
+          )
+
+
+
         ],
       ),
     );
