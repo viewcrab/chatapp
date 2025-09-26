@@ -4,6 +4,7 @@ import './routes/routes.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'lang/app_localizations.dart';
 import 'package:get/get.dart'; // 引入 GetX
+import 'package:itv/lang/lang.dart';
 
 
 void main() {
@@ -32,7 +33,6 @@ class MyApp extends StatelessWidget {
       initialRoute: '/',
       navigatorObservers: [routeObserver],
       routingCallback: (Routing? routing) {
-
         print('[路由调试] 移除: ${routing?.isBack}');
         print('[路由调试] 当前路由: ${routing?.current}');
         print('[路由调试] 前一个路由: ${routing?.previous}');
@@ -46,10 +46,9 @@ class MyApp extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
       ],
       // locale: Get.find<LocaleController>().locale, // 从控制器获取当前语言
-      supportedLocales: const [
-        Locale('en', ''),
-        Locale('zh', 'CN'),
-      ],
+      translations: Lang(),
+      locale: const Locale('zh'), // 默认语言
+      fallbackLocale: const Locale('zh'), // 当指定语言不存在时使用的备用语言
       localeResolutionCallback: (locale, supportedLocales) {
         for (var supportedLocale in supportedLocales) {
           if (supportedLocale.languageCode == locale?.languageCode) {

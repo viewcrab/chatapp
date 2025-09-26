@@ -21,6 +21,7 @@ import 'package:itv/pages/user/setting/user_setting.dart';
 import 'package:get/get.dart'; // 引入 GetX
 import 'package:itv/global/global.dart';
 import './watch_router.dart';
+import 'package:itv/pages/code/scanner_page.dart';
 
 
 
@@ -81,6 +82,11 @@ final RouteList = [
   GetPage(
     name: '/user/setting',
     page: () => const UserSetting(),
+    middlewares: [AuthMiddleware()],
+  ),
+  GetPage(
+    name: '/scanner',
+    page: () => const ScannerPage(),
     middlewares: [AuthMiddleware()],
   ),
 ];

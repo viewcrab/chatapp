@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:itv/components/click_link.dart';
 import 'package:itv/global/global.dart';
+import 'package:get/get.dart'; // 引入 GetX
 class My extends StatefulWidget {
   final bool version;
   const My({super.key, this.version = false});
@@ -46,7 +46,9 @@ class _MyState extends State<My> with AutomaticKeepAliveClientMixin {
                 fit: BoxFit.cover,
               ),
               onTap: () {
-                context.push('/user/info');
+
+                Get.toNamed('/scanner');
+                // context.push('/user/info');
               },
             ),
           ),
@@ -56,11 +58,12 @@ class _MyState extends State<My> with AutomaticKeepAliveClientMixin {
             child: Column(
               children: [
                 ClickLink(
-                  title: '帐户',
+                  title: 'userCode'.tr,
                   backgroundColor: Colors.white,
                   icon: 0xe605,
                   onTap: () {
-                    context.push('/user/code');
+
+                    Get.toNamed('/user/code');
                   },
                 ),
                 const Divider(
@@ -74,7 +77,7 @@ class _MyState extends State<My> with AutomaticKeepAliveClientMixin {
                   backgroundColor: Colors.white,
                   icon: 0xe74c,
                   onTap: () {
-                    context.push('/user/setting');
+                    Get.toNamed('/user/setting');
                   },
                 ),
                 const Divider(
@@ -93,9 +96,6 @@ class _MyState extends State<My> with AutomaticKeepAliveClientMixin {
               ],
             )
           )
-
-
-
         ],
       ),
     );

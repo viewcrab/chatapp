@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import './components/tab.dart';
 import './components/my_app.dart';
@@ -5,7 +7,6 @@ import './components/tab_message.dart';
 import './components/my.dart';
 import 'package:itv/api/common.api.dart';
 import 'package:itv/global/global.dart';
-import 'package:go_router/go_router.dart';
 import 'package:itv/routes/routes.dart';
 import 'package:get/get.dart'; // 引入 GetX
 class HomePage extends StatefulWidget {
@@ -22,9 +23,9 @@ class _HomePage extends State<HomePage> with SingleTickerProviderStateMixin, Rou
   late TabController _tabController;
   double _previousPosition = 0.0;
   List<Map<String, dynamic>> tabs = [
-    {'icon': 0xe98d, 'label': '消息', 'sum': 0},
-    {'icon': 0xe62c, 'label': '应用', 'sum': 0},
-    {'icon': 0xe602, 'label': '我的', 'sum': 0},
+    {'icon': 0xe98d, 'label': 'message', 'sum': 0},
+    {'icon': 0xe62c, 'label': 'myapp', 'sum': 0},
+    {'icon': 0xe602, 'label': 'my', 'sum': 0},
   ];
   List <Map<String, dynamic>> messages = [];
   @override
@@ -44,6 +45,11 @@ class _HomePage extends State<HomePage> with SingleTickerProviderStateMixin, Rou
     _tabController.addListener(_handleTabChange);
     _tabController.animation?.addListener(_tabAnimation);
     getMessage();
+    Timer(Duration(seconds: 3), () {
+      Get.updateLocale(Locale('en'));
+      print('------------en-----');
+      // 在这里更新UI（需在 setState 或状态管理中）
+    });
   }
 
   @override
@@ -165,9 +171,9 @@ class _HomePage extends State<HomePage> with SingleTickerProviderStateMixin, Rou
 
       setState(() {
         tabs = [
-          {'icon': 0xe98d, 'label': '消息', 'sum': num},
-          {'icon': 0xe62c, 'label': '应用', 'sum': 0},
-          {'icon': 0xe602, 'label': '我的', 'sum': 0},
+          {'icon': 0xe98d, 'label': 'message', 'sum': num},
+          {'icon': 0xe62c, 'label': 'myapp', 'sum': 0},
+          {'icon': 0xe602, 'label': 'my', 'sum': 0},
         ];
         messages = newMessages;
       });

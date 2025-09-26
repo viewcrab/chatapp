@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:itv/utils/zipUtils.dart';
 import 'package:itv/api/app.api.dart';
 import 'package:itv/global/global.dart';
+import 'package:get/get.dart';
 
 class TabMessage extends StatefulWidget {
   final List<Map<String, dynamic>> items;
@@ -176,9 +177,9 @@ class _TabMessageState extends State<TabMessage>
     super.build(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          '消息',
-          style: TextStyle(color: Colors.white, fontSize: 16),
+        title: Text(
+          'message'.tr,
+          style: TextStyle(color: Colors.white, fontSize: 20),
         ),
         backgroundColor: Colors.blue,
         elevation: 10,

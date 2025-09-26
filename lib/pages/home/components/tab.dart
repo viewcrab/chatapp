@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:itv/style/text_style.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:get/get.dart'; // 引入 GetX
 
 class HomeTab extends StatefulWidget {
   // 可配置的属性
@@ -46,8 +46,19 @@ class _HomeTab extends State<HomeTab> {
         _tabs = widget.tabs;
       });
     }
+  }
 
-
+  Widget tabText (String type ) {
+    if(type == 'message') {
+      return Text('message'.tr);
+    }
+    if(type == 'myapp') {
+      return Text('myapp'.tr);
+    }
+    if(type == 'my') {
+      return Text('my'.tr);
+    }
+    return Text('message'.tr);
   }
 
   List<Widget> buildTab(List<Map<String, dynamic>> tabLabels) {
@@ -88,8 +99,8 @@ class _HomeTab extends State<HomeTab> {
                           // offset: const Offset(20, -5),
                           child: Column(
                             children: [
-                              Icon(customIcon, color:  _index == index ? Colors.blue : Color(0xFF333333)  ),
-                              Text(tab['label']),
+                              Icon(customIcon, color:  _index == index ? Colors.blue : Color(0xFF333333)),
+                              tabText(tab['label'])
                             ],
                           ),
                         ),

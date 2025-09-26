@@ -1,20 +1,37 @@
-import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
-class LocaleProvider with ChangeNotifier {
-  Locale _locale = const Locale('zh', 'CN'); // 默认中文
-
-  Locale get locale => _locale;
-
-  void setLocale(Locale newLocale) {
-    if (_locale != newLocale) {
-      _locale = newLocale;
-      notifyListeners(); // 通知所有监听者（如UI）重建
-    }
-  }
-
-  // 支持的语言列表
-  static final List<Map<String, dynamic>> supportedLanguages = [
-    {'name': '中文', 'locale': const Locale('zh', 'CN')},
-    {'name': 'English', 'locale': const Locale('en', 'US')},
-  ];
+class Lang extends Translations {
+  @override
+  Map<String, Map<String, String>> get keys => {
+    'en': { // 英语
+      'hello': 'Hello',
+      'welcome': 'Welcome to the app',
+      'change_lang': 'Change Language',
+      'home': 'Home',
+      'message': 'Message',
+      'userCode': 'userCode',
+      'my': 'My',
+      'myapp': 'App'
+    },
+    'zh': { // 简体中文
+      'hello': '你好',
+      'welcome': '欢迎使用应用',
+      'change_lang': '切换语言',
+      'home': '首页',
+      'message': '消息',
+      'userCode': '帐户',
+      'my': '我的',
+      'myapp': '我的应用'
+    },
+    'ja': { // 日语
+      'hello': 'こんにちは',
+      'welcome': 'アプリへようこそ',
+      'change_lang': '言語を変更',
+      'home': 'ホーム',
+      'message': '消息2',
+      'userCode': '帐户',
+      'my': '我的2',
+      'myapp': 'App'
+    },
+  };
 }

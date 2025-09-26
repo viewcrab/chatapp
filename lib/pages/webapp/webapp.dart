@@ -3,9 +3,8 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:itv/sql/app_sql.dart';
 import 'package:itv/global/global.dart';
-import 'package:go_router/go_router.dart';
-import 'package:itv/config/config.dart';
 import 'package:itv/utils/edit_html.dart';
+import 'package:get/get.dart';
 class Webapp extends StatefulWidget {
   final int id;
   const Webapp({
@@ -28,7 +27,8 @@ class _WebappState extends State<Webapp> {
   @override
   void initState() {
     super.initState();
-    _id = widget.id;
+    final mapArgs = Get.parameters as Map;
+    _id = int.parse(mapArgs['id']);
     setCtrl();
   }
 
@@ -77,7 +77,7 @@ class _WebappState extends State<Webapp> {
         'Flutter',
         onMessageReceived: (JavaScriptMessage message) {
           if (message.message == 'finish') {
-            context.pop();
+            Get.back();
           }
 
           // 接收来自HTML的消息

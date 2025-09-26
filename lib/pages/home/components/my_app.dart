@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:itv/sql/app_sql.dart';
-import 'package:go_router/go_router.dart';
 import 'package:itv/utils/zipUtils.dart';
 import 'package:itv/api/app.api.dart';
 import 'package:itv/global/global.dart';
@@ -175,9 +174,7 @@ class _MyAppState extends State<MyApp> with AutomaticKeepAliveClientMixin {
     // 处理菜单选择结果
     if (!mounted) return;
     if (result == 'open') {
-      context.push(
-        '/webapp/${items[index]['CHILDREN'][subIndex]["ID"].toString()}',
-      );
+      Get.toNamed( '/webapp/${items[index]['CHILDREN'][subIndex]["ID"].toString()}');
     }
 
     if (result == 'delete') {
@@ -199,7 +196,7 @@ class _MyAppState extends State<MyApp> with AutomaticKeepAliveClientMixin {
       appBar: AppBar(
         title: const Text(
           '我的应用',
-          style: TextStyle(color: Colors.white, fontSize: 16),
+          style: TextStyle(color: Colors.white, fontSize: 20),
         ),
 
         actions: [
@@ -268,10 +265,9 @@ class _MyAppState extends State<MyApp> with AutomaticKeepAliveClientMixin {
                                       );
                                     },
                                 onTap: () {
-                                  context.push(
+                                  Get.toNamed(
                                     '/webapp/${childrenItem[subIndex]["ID"].toString()}',
                                   );
-                                  print('带水波纹效果的点击');
                                 },
                                 child: Column(
                                   children: [
