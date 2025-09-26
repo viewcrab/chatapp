@@ -242,12 +242,12 @@ class ScannerOverlay extends StatelessWidget {
 
     return Stack(
       children: [
-        Container(
-          decoration: ShapeDecoration(
-            shape: CustomShapeBorder(scanArea: scanArea),
-            color: Colors.black54,
-          ),
-        ),
+      //   Container(
+      //     decoration: ShapeDecoration(
+      //       shape: CustomShapeBorder(scanArea: scanArea),
+      //       color: Colors.black54,
+      //     ),
+      //   ),
 
         // Positioned(
         //   top: (size.height - scanArea) / 2,
