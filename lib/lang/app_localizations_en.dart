@@ -15,4 +15,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String greeting(Object name) {
     return 'Welcome, $name!';
   }
+
+  @override
+  String get lang => 'language';
 }

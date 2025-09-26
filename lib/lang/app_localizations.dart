@@ -109,6 +109,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Welcome, {name}!'**
   String greeting(Object name);
+
+  /// No description provided for @lang.
+  ///
+  /// In en, this message translates to:
+  /// **'language'**
+  String get lang;
 }
 
 class _AppLocalizationsDelegate

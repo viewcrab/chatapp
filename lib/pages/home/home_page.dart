@@ -7,7 +7,7 @@ import 'package:itv/api/common.api.dart';
 import 'package:itv/global/global.dart';
 import 'package:go_router/go_router.dart';
 import 'package:itv/routes/routes.dart';
-
+import 'package:get/get.dart'; // 引入 GetX
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
   @override
@@ -50,7 +50,7 @@ class _HomePage extends State<HomePage> with SingleTickerProviderStateMixin, Rou
   void didChangeDependencies() {
     super.didChangeDependencies();
     // 订阅路由观察者，监听当前页面的路由变化
-    routeObserver.subscribe(this, ModalRoute.of(context)!);
+    routeObserver.subscribe(this, ModalRoute.of(context)! as PageRoute);
   }
   @override
   void didPush() {
@@ -65,16 +65,28 @@ class _HomePage extends State<HomePage> with SingleTickerProviderStateMixin, Rou
   @override
   void didPopNext() {
     super.didPopNext();
-    final routeStack = Navigator.of(context).widget.pages;
-    if (routeStack.isNotEmpty) {
-      // 最后一个被弹出的路由就是来源路由
-      final lastRoute = routeStack.last;
-      if (lastRoute.name == 'appshop') {
-        setState(() {
-          appVersion = !appVersion;
-        });
-      }
-    }
+
+    final previousRoute = Get.routing.previous; // 来源页面
+    final currentRoute = Get.routing.current;   // 当前页面
+    
+    print('---------------+==========');
+    print(routeObserver.getClosePage());
+    print(previousRoute);
+    print(currentRoute);
+
+    // final routeStack = Navigator.of(context).widget.pages;
+    // print(routeStack);
+    // if (routeStack.isNotEmpty) {
+    //   // 最后一个被弹出的路由就是来源路由
+    //   final lastRoute = routeStack.last;
+    //   print('------------------------');
+    //   print(lastRoute);
+    //   if (lastRoute.name == 'appshop') {
+    //     setState(() {
+    //       appVersion = !appVersion;
+    //     });
+    //   }
+    // }
   }
 
   void _handleTabChange() {

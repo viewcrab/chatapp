@@ -19,85 +19,68 @@ import 'package:itv/pages/user/info/user_info.dart';
 import 'package:itv/pages/user/code/user_code.dart';
 import 'package:itv/pages/user/setting/user_setting.dart';
 import 'package:get/get.dart'; // 引入 GetX
-// GoRouter configuration
-final RouteObserver<ModalRoute<void>> routeObserver = RouteObserver<ModalRoute<void>>();
+import 'package:itv/global/global.dart';
+import './watch_router.dart';
 
-// class AuthMiddleware extends GetMiddleware {
-//   @override
-//   RouteSettings? redirect(String? route) {
-//     // 检查用户登录状态，这里假设有一个AuthService
-//     return AuthService.to.isLoggedIn ? null : RouteSettings(name: '/login');
-//   }
-// }
+
+
+
+
+// GoRouter configuration
+final WatchRouterObserver routeObserver = WatchRouterObserver();
+
+class AuthMiddleware extends GetMiddleware {
+  @override
+  RouteSettings? redirect(String? route) {
+    // 检查用户登录状态，这里假设有一个AuthService
+    return Global().token.length > 0 ? null : RouteSettings(name: '/login');
+  }
+}
 
 final RouteList = [
   GetPage(
-      name: '/', // Opt
-      page: () => LoginPage(),
-    ),
+    name: '/', // Opt
+    page: () => LoginPage(),
+  ),
   GetPage(
-      name: '/home',
-      page: () => const HomePage(),
-      // redirect: (context, state) => '/appshop',
-    ),
+    name: '/home',
+    page: () => const HomePage(),
+    middlewares: [AuthMiddleware()],
+  ),
   GetPage(
-      name: '/appshop',
-      page: () => AppshopPage(),
-    ),
+    name: '/appshop',
+    page: () => AppshopPage(),
+    middlewares: [AuthMiddleware()],
+  ),
   GetPage(
-      name: '/webapp/:id',
-      page: () =>  Webapp(id: 1),
-    ),
+    name: '/webapp/:id',
+    page: () => Webapp(id: 1),
+    middlewares: [AuthMiddleware()],
+  ),
+  GetPage(name: '/browser', page: () => const BrowserPage()),
+  GetPage(name: '/wechat', page: () => const WeChat()),
+  GetPage(name: '/side/item', page: () => SideItem()),
+  GetPage(name: '/waterfall', page: () => const Waterfall()),
+  GetPage(name: '/loading', page: () => const LoadingPage()),
+  GetPage(name: '/settings', page: () => const SettingsPage()),
+  GetPage(name: '/profile', page: () => const ProfilePage()),
+  // 数据库路由
+  GetPage(name: '/sql', page: () => const SqlPage()),
+  GetPage(name: '/sql/create/user', page: () => const CreateUserPage()),
   GetPage(
-      name: '/browser',
-      page: () => const BrowserPage(),
-    ),
+    name: '/user/info',
+    page: () => const UserInfo(),
+    middlewares: [AuthMiddleware()],
+  ),
   GetPage(
-      name: '/wechat',
-      page: () => const WeChat(),
-    ),
+    // Optional, add name to your routes. Allows you navigate by name instead of path
+    name: '/user/code',
+    page: () => const UserCode(),
+    middlewares: [AuthMiddleware()],
+  ),
   GetPage(
-    name: '/side/item',
-      page: () => SideItem(),
-    ),
-  GetPage(
-    name: '/waterfall',
-      page: () => const Waterfall(),
-    ),
-  GetPage(
-    name: '/loading',
-      page: () => const LoadingPage(),
-    ),
-
-  GetPage(
-      name: '/settings',
-      page: () => const SettingsPage(),
-    ),
-  GetPage(
-
-      name: '/profile',
-      page: () => const ProfilePage(),
-    ),
-    // 数据库路由
-  GetPage(
-
-      name: '/sql',
-      page: () => const SqlPage(),
-    ),
-  GetPage(
-      name: '/sql/create/user',
-      page: () => const CreateUserPage(),
-    ),
-  GetPage(
-      name: '/user/info',
-      page: () => const UserInfo(),
-    ),
-  GetPage( // Optional, add name to your routes. Allows you navigate by name instead of path
-      name: '/user/code',
-      page: () => const UserCode(),
-    ),
-  GetPage(
-      name: '/user/setting',
-      page: () => const UserSetting(),
-    ),
-  ];
+    name: '/user/setting',
+    page: () => const UserSetting(),
+    middlewares: [AuthMiddleware()],
+  ),
+];

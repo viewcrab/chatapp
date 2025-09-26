@@ -86,7 +86,6 @@ class _LoginPageState extends State<LoginPage> {
         Global().updateParkList(res['data']['userOrgs']['data'].cast<Map<String, dynamic>>());
         Global().updateOrgId(res['data']['user']['invOrgId']);
         if (!mounted) return;
-
         Get.offAllNamed("/home");
         setState(() {
           _isLoading = false;

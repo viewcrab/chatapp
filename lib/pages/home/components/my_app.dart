@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:itv/utils/zipUtils.dart';
 import 'package:itv/api/app.api.dart';
 import 'package:itv/global/global.dart';
-
+import 'package:get/get.dart'; // 引入 GetX
 class MyApp extends StatefulWidget {
   final bool version;
   const MyApp({super.key, this.version = false});
@@ -207,7 +207,7 @@ class _MyAppState extends State<MyApp> with AutomaticKeepAliveClientMixin {
             icon: Icon(Icons.menu),
             color: Colors.white,
             onPressed: () {
-              context.push('/appshop');
+             Get.toNamed('/appshop');
             }, // 必须设为null，由PopupMenuButton接管点击
           ),
         ],

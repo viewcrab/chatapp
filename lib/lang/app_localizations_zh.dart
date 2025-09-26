@@ -15,4 +15,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String greeting(Object name) {
     return '欢迎, $name!';
   }
+
+  @override
+  String get lang => '语言';
 }
