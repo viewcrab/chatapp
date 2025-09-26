@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:itv/style/text_style.dart';
 import 'package:itv/sql/app_sql.dart';
-import 'package:go_router/go_router.dart';
 import 'package:itv/utils/zipUtils.dart';
 import 'package:itv/api/app.api.dart';
 import 'package:itv/global/global.dart';
@@ -169,7 +168,7 @@ class _TabMessageState extends State<TabMessage>
     if (!mounted) return;
 
     final id = dict[name]['ID'].toString();
-    context.push('/webapp/$id');
+    Get.toNamed('/webapp/$id');
   }
 
   @override

@@ -1,13 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-import 'package:tdesign_flutter/tdesign_flutter.dart';
 import 'package:itv/sql/sql.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:crypto/crypto.dart';
 import 'dart:convert';
 import './createUser_config.dart';
 import 'package:itv/components/form/itv_form_config.dart';
-// import 'package:getwidget/getwidget.dart';
 
 class CreateUserPage extends StatefulWidget {
   const CreateUserPage({super.key});

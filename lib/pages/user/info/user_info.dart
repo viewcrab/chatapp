@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
+import 'package:get/get.dart';
 import 'package:itv/components/cell_bar.dart';
 import 'package:itv/global/global.dart';
 

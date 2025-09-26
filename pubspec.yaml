@@ -90,7 +90,6 @@ flutter:
 
   assets:
     - assets/
-    - webapp/
   fonts:
     - family: AppIcon  # 自定义字体名称，使用时需要用到
       fonts:

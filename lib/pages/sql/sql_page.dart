@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:tdesign_flutter/tdesign_flutter.dart';
 import '../../sql/sql.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:crypto/crypto.dart';
 import 'dart:convert';
+import 'package:get/get.dart'; // 引入 GetX
 // import 'package:getwidget/getwidget.dart';
 
 class SqlPage extends StatefulWidget {
@@ -91,7 +91,7 @@ class SqlState extends State<SqlPage> {
             title: '创建用户',
             style: TDCellStyle.cellStyle(context),
             onClick: (cell) {
-              context.push('/sql/create/user');
+              Get.toNamed('/sql/create/user');
             })
       ],
     );

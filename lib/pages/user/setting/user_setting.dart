@@ -4,7 +4,7 @@ import 'package:itv/global/global.dart';
 import 'package:itv/components/elButton/el_button.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:go_router/go_router.dart';
+import 'package:get/get.dart';
 import 'package:provider/provider.dart';
 import 'package:itv/lang/lang.dart';
 
@@ -59,7 +59,7 @@ class UserSetting extends StatelessWidget {
     Global().updateParkCode('');
     Global().updateParkList([]);
     Global().updateOrgId('');
-    context.go('/login');
+    Get.toNamed('/login');
   }
 
   @override

@@ -5,7 +5,7 @@ import 'package:itv/style/text_style.dart';
 import 'package:itv/utils/zipUtils.dart';
 import 'package:itv/components/elButton/el_button.dart';
 import 'package:itv/sql/app_sql.dart';
-import 'package:go_router/go_router.dart';
+import 'package:get/get.dart';
 class AppshopPage extends StatefulWidget {
   @override
   AppshopPageState createState() => AppshopPageState();
@@ -13,8 +13,6 @@ class AppshopPage extends StatefulWidget {
 
 class AppshopPageState extends State<AppshopPage> {
   List<Map<String, dynamic>> items = [];
-  bool _isLoading = false;
-  bool _hasMore = true;
   final TextEditingController _searchController = TextEditingController();
   String _searchText = '';
   AppSql db = AppSql();
@@ -42,9 +40,7 @@ class AppshopPageState extends State<AppshopPage> {
 
   // 下拉刷新
   Future<void> _refreshData() async {
-    setState(() {
-      _isLoading = true;
-    });
+
 
     final List<Map<String, dynamic>> sqlres = await db.getAllModules();
     final Map<String, dynamic> DICT = {};
@@ -87,7 +83,6 @@ class AppshopPageState extends State<AppshopPage> {
 
       setState(() {
         items = searchList;
-        _isLoading = false;
       });
     }
   }
@@ -100,13 +95,13 @@ class AppshopPageState extends State<AppshopPage> {
     final res = await AppApi.getApp(ID: items[index]['ID']);
 
     if (res['success']) {
-      final zip = await ZipUtils.extractBase64Zip(
+      await ZipUtils.extractBase64Zip(
         res['data']['FILE_BODY'],
         items[index]['ID'].toString(),
       );
 
       // db.deleteAllModules();
-      final sqlres = await db.insertModule(items[index]);
+      await db.insertModule(items[index]);
       // print(sqlres);
     }
     setState(() {
@@ -175,7 +170,7 @@ class AppshopPageState extends State<AppshopPage> {
                   ElButton(
                     text: "搜索",
                     onPressed: () {
-                      context.pop();
+
                       // _refreshData();
                     },
                   ),
@@ -227,7 +222,8 @@ class AppshopPageState extends State<AppshopPage> {
                                         _downApp(index);
                                         return;
                                       }
-                                      context.push('/webapp/${items[index]["ID"].toString()}');
+                                      
+                                      Get.toNamed('/webapp/${items[index]["ID"].toString()}');
 
                                     },
                                   ),

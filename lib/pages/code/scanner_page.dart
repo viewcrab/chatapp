@@ -1,164 +1,124 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
-import 'package:permission_handler/permission_handler.dart';
-import 'package:flutter_spinkit/flutter_spinkit.dart';
 
-class ScannerScreen extends StatefulWidget {
-  const ScannerScreen({super.key});
+class ScannerPage extends StatefulWidget {
+  const ScannerPage({super.key});
 
   @override
-  State<ScannerScreen> createState() => _ScannerScreenState();
+  State<ScannerPage> createState() => _ScannerPageState();
 }
 
-class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserver {
-  MobileScannerController cameraController = MobileScannerController(
-    // 支持所有条码格式
-    formats: [
-      BarcodeFormat.qrCode,
-      BarcodeFormat.code128,
-      BarcodeFormat.code39,
-      BarcodeFormat.code93,
-      BarcodeFormat.upcA,
-      BarcodeFormat.upcE,
-      BarcodeFormat.ean8,
-      BarcodeFormat.ean13,
-    ],
-    detectionSpeed: DetectionSpeed.normal,
-    autoStart: false,
-  );
-
-  bool isPermissionGranted = false;
-  bool isScanning = false;
-  Barcode? barcode;
-  bool isFlashOn = false;
+class _ScannerPageState extends State<ScannerPage> with WidgetsBindingObserver {
+  late final MobileScannerController _controller;
+  bool _isScanning = true;
+  String? _scanResult;
+  bool _hasTorch = false; // 是否有手电筒
+  bool _isFlashOn = false; // 手电筒是否开启
+  BarcodeCapture? _lastCapture;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _checkCameraPermission();
+
+    // 初始化控制器（7.1.2版本正确配置）
+    _controller = MobileScannerController(
+      facing: CameraFacing.back,
+      torchEnabled: false,
+      formats: [
+        BarcodeFormat.qrCode,
+        BarcodeFormat.code128,
+        BarcodeFormat.code39,
+        BarcodeFormat.code93,
+        BarcodeFormat.upcA,
+        BarcodeFormat.upcE,
+        BarcodeFormat.ean8,
+        BarcodeFormat.ean13,
+      ],
+    );
+
+    // 检查设备是否有手电筒并初始化状态
+    _initTorchState();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    cameraController.dispose();
+    _controller.dispose();
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    super.didChangeAppLifecycleState(state);
-
     switch (state) {
+      case AppLifecycleState.paused:
+        _controller.stop();
+        break;
       case AppLifecycleState.resumed:
-        if (isPermissionGranted) {
-          cameraController.start();
+        if (_isScanning) {
+          _controller.start();
         }
         break;
-      case AppLifecycleState.paused:
-        cameraController.stop();
-        break;
       default:
         break;
     }
   }
 
-  Future<void> _checkCameraPermission() async {
-    final status = await Permission.camera.request();
-    if (mounted) {
+  // 初始化手电筒状态（7.1.2版本正确方式）
+  Future<void> _initTorchState() async {
+    try {
+      // 尝试获取当前手电筒状态，能获取说明有手电筒
+      await _controller.toggleTorch();
+      await _controller.toggleTorch();
       setState(() {
-        isPermissionGranted = status == PermissionStatus.granted;
+        _hasTorch = true;
+        _isFlashOn = false;
       });
-
-      if (isPermissionGranted) {
-        await cameraController.start();
-        setState(() {
-          isScanning = true;
-        });
-      }
-    }
-  }
-
-  void _onDetect(BarcodeCapture capture) {
-    if (!isScanning) return;
-
-    final List<Barcode> barcodes = capture.barcodes;
-    if (barcodes.isNotEmpty) {
+    } catch (e) {
+      // 无法获取状态说明设备没有手电筒
       setState(() {
-        barcode = barcodes.first;
-        isScanning = false;
+        _hasTorch = false;
+        _isFlashOn = false;
       });
-
-      // 停止扫描
-      cameraController.stop();
-
-      // 显示扫描结果
-      _showResultDialog(barcode!);
     }
   }
 
-  void _showResultDialog(Barcode barcode) {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        title: const Text('扫描结果'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('内容: ${barcode.rawValue ?? "无法识别"}'),
-            const SizedBox(height: 8),
-            Text('格式: ${_getBarcodeFormat(barcode.format)}'),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              setState(() {
-                isScanning = true;
-                barcode = null;
-              });
-              cameraController.start();
-            },
-            child: const Text('继续扫描'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  String _getBarcodeFormat(BarcodeFormat format) {
-    switch (format) {
-      case BarcodeFormat.qrCode:
-        return '二维码 (QR Code)';
-      case BarcodeFormat.code128:
-        return 'Code 128';
-      case BarcodeFormat.code39:
-        return 'Code 39';
-      case BarcodeFormat.code93:
-        return 'Code 93';
-      case BarcodeFormat.upcA:
-        return 'UPC-A';
-      case BarcodeFormat.upcE:
-        return 'UPC-E';
-      case BarcodeFormat.ean8:
-        return 'EAN-8';
-      case BarcodeFormat.ean13:
-        return 'EAN-13';
-      default:
-        return '未知格式';
-    }
-  }
-
+  // 切换手电筒状态（7.1.2版本正确方式）
   Future<void> _toggleFlash() async {
-    if (await cameraController.hasTorch()) {
-      setState(() {
-        isFlashOn = !isFlashOn;
-      });
-      cameraController.toggleTorch();
+    if (!_hasTorch) return;
+
+    try {
+      await _controller.toggleTorch();
+      setState(() => _isFlashOn = !_isFlashOn);
+    } catch (e) {
+      // 处理切换失败的情况
+      debugPrint('切换手电筒失败: $e');
+    }
+  }
+
+  void _restartScan() {
+    setState(() {
+      _scanResult = null;
+      _isScanning = true;
+      _lastCapture = null;
+    });
+    _controller.start();
+  }
+
+  void _handleBarcode(BarcodeCapture capture) {
+    if (!_isScanning) return;
+
+    _lastCapture = capture;
+    final barcodes = capture.barcodes;
+    if (barcodes.isNotEmpty) {
+      final barcode = barcodes.first;
+      if (barcode.rawValue != null) {
+        setState(() {
+          _scanResult = barcode.rawValue;
+          _isScanning = false;
+        });
+        _controller.stop();
+      }
     }
   }
 
@@ -166,80 +126,191 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('条码扫描器'),
+        title: const Text('扫码'),
+        centerTitle: true,
         actions: [
-          IconButton(
-            icon: Icon(isFlashOn ? Icons.flash_on : Icons.flash_off),
-            onPressed: _toggleFlash,
-          ),
+          if (_hasTorch)
+            IconButton(
+              icon: Icon(
+                _isFlashOn ? Icons.flash_on : Icons.flash_off,
+                color: Colors.white,
+              ),
+              onPressed: _toggleFlash,
+            ),
         ],
       ),
-      body: _buildScannerBody(),
+      body: Stack(
+        children: [
+          MobileScanner(
+            controller: _controller,
+            onDetect: _handleBarcode,
+            scanWindow: Rect.fromCenter(
+              center: MediaQuery.of(context).size.center(Offset.zero),
+              width: MediaQuery.of(context).size.width * 0.7,
+              height: MediaQuery.of(context).size.width * 0.7,
+            ),
+            errorBuilder: (context, error) {
+              return Center(
+                child: Text(
+                  '扫描出错: ${error}',
+                  style: const TextStyle(color: Colors.red),
+                ),
+              );
+            },
+          ),
+
+          if (_isScanning)
+            const Positioned.fill(
+              child: ScannerOverlay(),
+            ),
+
+          if (!_isScanning && _scanResult != null)
+            Positioned.fill(
+              child: Container(
+                color: Colors.black54,
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24.0),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(
+                          '扫描结果',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: SelectableText(
+                            _scanResult!,
+                            style: const TextStyle(
+                              color: Colors.black87,
+                              fontSize: 16,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        ElevatedButton(
+                          onPressed: _restartScan,
+                          child: const Text('重新扫描'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+          if (_isScanning)
+            const Align(
+              alignment: Alignment.bottomCenter,
+              child: Padding(
+                padding: EdgeInsets.only(bottom: 40),
+                child: Text(
+                  '请对准二维码/条形码进行扫描',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    backgroundColor: Colors.black54,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
+}
 
-  Widget _buildScannerBody() {
-    if (!isPermissionGranted) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Text('需要相机权限才能使用扫描功能'),
-            const SizedBox(height: 20),
-            ElevatedButton(
-              onPressed: _checkCameraPermission,
-              child: const Text('授予权限'),
-            ),
-          ],
-        ),
-      );
-    }
+// 扫描框覆盖层
+class ScannerOverlay extends StatelessWidget {
+  const ScannerOverlay({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+    final scanArea = size.width * 0.7;
 
     return Stack(
       children: [
-        MobileScanner(
-          controller: cameraController,
-          onDetect: _onDetect,
-          errorBuilder: (context, error, child) {
-            return Center(
-              child: Text(
-                '相机错误: $error',
-                style: const TextStyle(color: Colors.red),
-              ),
-            );
-          },
-        ),
-        // 扫描框
-        _buildScannerOverlay(),
-        // 扫描提示
-        Positioned(
-          bottom: 50,
-          left: 0,
-          right: 0,
-          child: const Center(
-            child: Text(
-              '将条码对准扫描框',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 18,
-                backgroundColor: Colors.black54,
-              ),
-            ),
+        Container(
+          decoration: ShapeDecoration(
+            shape: CustomShapeBorder(scanArea: scanArea),
+            color: Colors.black54,
           ),
         ),
+
+        // Positioned(
+        //   top: (size.height - scanArea) / 2,
+        //   left: (size.width - scanArea) / 2,
+        //   width: scanArea,
+        //   height: scanArea,
+        //   child: Container(
+        //     decoration: BoxDecoration(
+        //       border: Border.all(color: Colors.blue, width: 2),
+        //       borderRadius: BorderRadius.circular(8),
+        //     ),
+        //   ),
+        // ),
+
+        // _buildCornerMarker(
+        //   top: (size.height - scanArea) / 2,
+        //   left: (size.width - scanArea) / 2,
+        //   isTopLeft: true,
+        // ),
+        // _buildCornerMarker(
+        //   top: (size.height - scanArea) / 2,
+        //   right: (size.width - scanArea) / 2,
+        //   isTopRight: true,
+        // ),
+        // _buildCornerMarker(
+        //   bottom: (size.height - scanArea) / 2,
+        //   left: (size.width - scanArea) / 2,
+        //   isBottomLeft: true,
+        // ),
+        // _buildCornerMarker(
+        //   bottom: (size.height - scanArea) / 2,
+        //   right: (size.width - scanArea) / 2,
+        //   isBottomRight: true,
+        // ),
       ],
     );
   }
 
-  Widget _buildScannerOverlay() {
-    return IgnorePointer(
+  Widget _buildCornerMarker({
+    double? top,
+    double? bottom,
+    double? left,
+    double? right,
+    bool isTopLeft = false,
+    bool isTopRight = false,
+    bool isBottomLeft = false,
+    bool isBottomRight = false,
+  }) {
+    return Positioned(
+      top: top,
+      bottom: bottom,
+      left: left,
+      right: right,
       child: Container(
-        decoration: ShapeDecoration(
-          shape: _ScannerOverlayShape(
-            borderColor: Colors.blue,
-            borderWidth: 2,
-            borderRadius: 12,
-            cutOutSize: MediaQuery.of(context).size.width * 0.7,
+        width: 20,
+        height: 20,
+        decoration: BoxDecoration(
+          color: Colors.blue,
+          borderRadius: BorderRadius.only(
+            topLeft: isTopLeft ? const Radius.circular(4) : Radius.zero,
+            topRight: isTopRight ? const Radius.circular(4) : Radius.zero,
+            bottomLeft: isBottomLeft ? const Radius.circular(4) : Radius.zero,
+            bottomRight: isBottomRight ? const Radius.circular(4) : Radius.zero,
           ),
         ),
       ),
@@ -247,129 +318,39 @@ class _ScannerScreenState extends State<ScannerScreen> with WidgetsBindingObserv
   }
 }
 
-class _ScannerOverlayShape extends ShapeBorder {
-  final Color borderColor;
-  final double borderWidth;
-  final double borderRadius;
-  final double cutOutSize;
+// 自定义扫描框形状
+class CustomShapeBorder extends ShapeBorder {
+  final double scanArea;
 
-  const _ScannerOverlayShape({
-    required this.borderColor,
-    required this.borderWidth,
-    required this.borderRadius,
-    required this.cutOutSize,
-  });
+  const CustomShapeBorder({required this.scanArea});
 
   @override
   EdgeInsetsGeometry get dimensions => EdgeInsets.zero;
 
   @override
-  Path getInnerPath(Rect rect, {TextDirection? textDirection}) {
-    return Path()
-      ..fillType = PathFillType.evenOdd
-      ..addPath(getOuterPath(rect), Offset.zero)
-      ..addRect(Rect.fromCenter(
-        center: rect.center,
-        width: cutOutSize,
-        height: cutOutSize,
-      ));
-  }
+  Path getInnerPath(Rect rect, {TextDirection? textDirection}) => Path();
 
   @override
   Path getOuterPath(Rect rect, {TextDirection? textDirection}) {
-    return Path()..addRRect(RRect.fromRectAndRadius(rect, Radius.circular(borderRadius)));
-  }
-
-  @override
-  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {
-    final backgroundPaint = Paint()
-      ..color = Colors.black54
-      ..style = PaintingStyle.fill;
-
-    final borderPaint = Paint()
-      ..color = borderColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = borderWidth;
-
-    // 绘制半透明背景
-    canvas.drawPath(getOuterPath(rect), backgroundPaint);
-
-    // 绘制扫描框
-    final cutOutRect = Rect.fromCenter(
-      center: rect.center,
-      width: cutOutSize,
-      height: cutOutSize,
-    );
-
-    // 绘制边框
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(cutOutRect, Radius.circular(borderRadius)),
-      borderPaint,
-    );
-
-    // 绘制四个角
-    const cornerLength = 20;
-    final cornerPaint = Paint()
-      ..color = borderColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 4;
-
-    // 左上角
-    canvas.drawLine(
-      cutOutRect.topLeft,
-      cutOutRect.topLeft + Offset(0, cornerLength),
-      cornerPaint,
-    );
-    canvas.drawLine(
-      cutOutRect.topLeft,
-      cutOutRect.topLeft + Offset(cornerLength, 0),
-      cornerPaint,
-    );
-
-    // 右上角
-    canvas.drawLine(
-      cutOutRect.topRight,
-      cutOutRect.topRight + Offset(0, cornerLength),
-      cornerPaint,
-    );
-    canvas.drawLine(
-      cutOutRect.topRight,
-      cutOutRect.topRight - Offset(cornerLength, 0),
-      cornerPaint,
-    );
-
-    // 左下角
-    canvas.drawLine(
-      cutOutRect.bottomLeft,
-      cutOutRect.bottomLeft - Offset(0, cornerLength),
-      cornerPaint,
-    );
-    canvas.drawLine(
-      cutOutRect.bottomLeft,
-      cutOutRect.bottomLeft + Offset(cornerLength, 0),
-      cornerPaint,
-    );
-
-    // 右下角
-    canvas.drawLine(
-      cutOutRect.bottomRight,
-      cutOutRect.bottomRight - Offset(0, cornerLength),
-      cornerPaint,
-    );
-    canvas.drawLine(
-      cutOutRect.bottomRight,
-      cutOutRect.bottomRight - Offset(cornerLength, 0),
-      cornerPaint,
+    return Path.combine(
+      PathOperation.difference,
+      Path()..addRect(rect),
+      Path()
+        ..addRRect(RRect.fromRectAndRadius(
+          Rect.fromCenter(
+            center: rect.center,
+            width: scanArea,
+            height: scanArea,
+          ),
+          Radius.zero,
+        ))
+        ..close(),
     );
   }
 
   @override
-  ShapeBorder scale(double t) {
-    return _ScannerOverlayShape(
-      borderColor: borderColor,
-      borderWidth: borderWidth * t,
-      borderRadius: borderRadius * t,
-      cutOutSize: cutOutSize * t,
-    );
-  }
+  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {}
+
+  @override
+  ShapeBorder scale(double t) => this;
 }

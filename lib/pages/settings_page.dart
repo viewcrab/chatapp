@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
+import 'package:get/get.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -15,7 +15,7 @@ class SettingsPage extends StatelessWidget {
             const Text('这是应用的设置页面'),
             ElevatedButton(
               onPressed: () {
-                context.pop();
+                Get.back();
               },
               child: const Text('返回主页'),
             ),

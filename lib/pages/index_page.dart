@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-import '../api/common.api.dart';
 import 'package:tdesign_flutter/tdesign_flutter.dart';
-// import 'package:getwidget/getwidget.dart';
 import 'package:itv/utils/SavePower.dart';
+import 'package:get/get.dart';
 class IndexPage extends StatelessWidget {
   const IndexPage({super.key});
 
@@ -19,7 +17,7 @@ class IndexPage extends StatelessWidget {
             title: '数据库操作模块',
             style: TDCellStyle.cellStyle(context),
             onClick: (cell) {
-              context.push('/sql');
+              Get.toNamed('/sql');
             }),
 
         TDCell(
@@ -27,7 +25,7 @@ class IndexPage extends StatelessWidget {
             title: 'webapp',
             style: TDCellStyle.cellStyle(context),
             onClick: (cell) {
-              context.push('/webapp');
+              Get.toNamed('/webapp');
             }),
         TDCell(
             arrow: true,
