@@ -48,7 +48,7 @@ class _MyState extends State<My> with AutomaticKeepAliveClientMixin {
               onTap: () {
 
                 Get.toNamed('/scanner');
-                // context.push('/user/info');
+                // Get.toNamed('/user/info');
               },
             ),
           ),
