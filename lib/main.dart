@@ -32,6 +32,7 @@ class MyApp extends StatelessWidget {
       getPages: RouteList,
       initialRoute: '/',
       navigatorObservers: [routeObserver],
+      defaultTransition: Transition.rightToLeft,
       routingCallback: (Routing? routing) {
         print('[路由调试] 移除: ${routing?.isBack}');
         print('[路由调试] 当前路由: ${routing?.current}');

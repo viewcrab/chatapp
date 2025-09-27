@@ -86,6 +86,7 @@ final RouteList = [
   GetPage(
     name: '/scanner',
     page: () => const ScannerPage(),
+    transition: Transition.zoom,
     middlewares: [AuthMiddleware()],
   ),
 ];
