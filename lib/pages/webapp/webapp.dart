@@ -75,18 +75,18 @@ class _WebappState extends State<Webapp> {
       )
       ..addJavaScriptChannel(
         'Flutter',
-        onMessageReceived: (JavaScriptMessage message) {
+        onMessageReceived: (JavaScriptMessage message) async {
           if (message.message == 'finish') {
             Get.back();
           }
 
-          // 接收来自HTML的消息
-          // ScaffoldMessenger.of(context).showSnackBar(
-          //   SnackBar(
-          //     content: Text('📩 收到HTML消息: ${message.message}'),
-          //     duration: const Duration(seconds: 2),
-          //   ),
-          // );
+          if (message.message == 'scan') {
+            var res = await Get.toNamed('/scanner');
+            print('scanwebresult');
+            print('scanwebresult:$res');
+            sendScanResult(res as String);
+
+          }
         },
       )
     // ..loadRequest(Uri.parse(directory.path + '/extracted/index.html')); //远程
@@ -102,6 +102,9 @@ class _WebappState extends State<Webapp> {
   // 向HTML发送消息
   void sendMessageToHtml(String message) {
     controller.runJavaScript("receiveFromFlutter('$message');");
+  }
+  void sendScanResult(String message) {
+    controller.runJavaScript("actionQrCodeData('$message');");
   }
 
   @override

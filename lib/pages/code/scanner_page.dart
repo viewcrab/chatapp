@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
-
+import 'package:get/get.dart';
 class ScannerPage extends StatefulWidget {
   const ScannerPage({super.key});
 
@@ -113,11 +113,12 @@ class _ScannerPageState extends State<ScannerPage> with WidgetsBindingObserver {
     if (barcodes.isNotEmpty) {
       final barcode = barcodes.first;
       if (barcode.rawValue != null) {
-        setState(() {
-          _scanResult = barcode.rawValue;
-          _isScanning = false;
-        });
+        // setState(() {
+        //   _scanResult = barcode.rawValue;
+        //   _isScanning = false;
+        // });
         _controller.stop();
+        Get.back(result: barcode.rawValue);
       }
     }
   }

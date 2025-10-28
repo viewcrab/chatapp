@@ -85,6 +85,9 @@ class EditHtml {
                   },
                   getLanguage: function() {
                      return 'zh';
+                  },
+                  openQrCodeScan: function() {
+                     Flutter.postMessage('scan');
                   }
                 }
     ''';
