@@ -22,6 +22,7 @@ class UserSetting extends StatelessWidget {
             child: const Text('中文', style: TextStyle(color: Color(0xFF333333), fontWeight: FontWeight.normal)),
             onPressed: () {
               Navigator.pop(context, 'zh'); // 关闭弹窗并返回'share'
+              Get.updateLocale(Locale('zh'));
             },
           ),
           // 默认操作（文字加粗）
@@ -29,6 +30,7 @@ class UserSetting extends StatelessWidget {
             child: const Text('英文', style: TextStyle(color: Color(0xFF333333),fontWeight: FontWeight.normal)),
             onPressed: () {
               Navigator.pop(context, 'en');
+              Get.updateLocale(Locale('en'));
             },
             isDefaultAction: true, // 设置为默认操作选项
           ),
@@ -36,7 +38,8 @@ class UserSetting extends StatelessWidget {
           CupertinoActionSheetAction(
             child: const Text('日文', style: TextStyle(color: Color(0xFF333333), fontWeight: FontWeight.normal)),
             onPressed: () {
-              Navigator.pop(context, 'jap');
+              Navigator.pop(context, 'ja');
+              Get.updateLocale(Locale('ja'));
             },
             isDestructiveAction: true, // 设置为破坏性操作选项
           ),
@@ -66,8 +69,8 @@ class UserSetting extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          '帐户',
+        title: Text(
+          'setting'.tr,
           style: TextStyle(color: Colors.white, fontSize: 16),
         ),
         backgroundColor: Colors.blue,
@@ -87,17 +90,6 @@ class UserSetting extends StatelessWidget {
             },
           ),
           Expanded(child: Container()),
-          FractionallySizedBox(
-            widthFactor: 0.8, // 80% 的父容器宽度
-            child: ElButton(
-              text: '退出登录',
-              backgroundColor: Colors.red,
-              onPressed: () {
-                _clearSavedAccount(context);
-              },
-            ),
-          ),
-          SizedBox(height: 80),
         ],
       ),
     );

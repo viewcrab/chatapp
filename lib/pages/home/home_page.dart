@@ -8,6 +8,7 @@ import './components/my.dart';
 import 'package:itv/api/common.api.dart';
 import 'package:itv/global/global.dart';
 import 'package:itv/routes/routes.dart';
+import 'package:itv/global/page.dart';
 import 'package:get/get.dart'; // 引入 GetX
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -32,7 +33,9 @@ class _HomePage extends State<HomePage> with SingleTickerProviderStateMixin, Rou
   bool get wantKeepAlive => true;
   late RouteObserver<ModalRoute<void>> _routeObserver;
   int messageVersion = 0;
-  bool appVersion = false; // 用于通知道myapp tab刷新
+  bool appVersion = false; // 用于通知道myapp tab刷新  子组监听该值的变去刷新
+
+  final GlobalKey<MyAppState> _childKey = GlobalKey<MyAppState>(); // 这是最直接的方法，通过给子组件分配一个 GlobalKey，父组件可以直接访问子组件的 State 和方法。
 
 
   @override
@@ -45,11 +48,10 @@ class _HomePage extends State<HomePage> with SingleTickerProviderStateMixin, Rou
     _tabController.addListener(_handleTabChange);
     _tabController.animation?.addListener(_tabAnimation);
     getMessage();
-    Timer(Duration(seconds: 3), () {
-      Get.updateLocale(Locale('en'));
-      print('------------en-----');
-      // 在这里更新UI（需在 setState 或状态管理中）
-    });
+    // Timer(Duration(seconds: 3), () {
+    //   Get.updateLocale(Locale('en'));
+    //   // 在这里更新UI（需在 setState 或状态管理中）
+    // });
   }
 
   @override
@@ -65,6 +67,7 @@ class _HomePage extends State<HomePage> with SingleTickerProviderStateMixin, Rou
 
   @override
   void didPop() {
+    print('didPop');
     super.didPop();// 从其他页面返回时刷新数据
   }
 
@@ -74,11 +77,16 @@ class _HomePage extends State<HomePage> with SingleTickerProviderStateMixin, Rou
 
     final previousRoute = Get.routing.previous; // 来源页面
     final currentRoute = Get.routing.current;   // 当前页面
-    
-    print('---------------+==========');
-    print(routeObserver.getClosePage());
-    print(previousRoute);
-    print(currentRoute);
+    final closeRoute = routeObserver.getClosePage();
+    if (PageRestart().myApp) {
+      _childKey.currentState?.restartData();
+      PageRestart().updateMyApp(false);
+    }
+
+    // print('---------------+==========');
+    // print(routeObserver.getClosePage());
+    // print(previousRoute);
+    // print(currentRoute);
 
     // final routeStack = Navigator.of(context).widget.pages;
     // print(routeStack);
@@ -199,6 +207,7 @@ class _HomePage extends State<HomePage> with SingleTickerProviderStateMixin, Rou
                     version: messageVersion,
                     refresh: getMessage,
                 ), MyApp(
+                    key: _childKey,
                     version: appVersion,
                   ),
                 My()

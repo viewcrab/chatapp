@@ -50,3 +50,17 @@ Get.offAndToNamed("/next")	关闭当前页面，然后跳转到新页面。	在B
 返回操作	Get.back()	返回上一个页面。	普通的返回操作。
 Get.until(...)	返回到栈中第一个满足条件的页面。
 '''
+
+# 语言切换
+
+```dart
+  Get.updateLocale(Locale('en'));
+```
+语言文件响应使用
+```dart
+Text('message'.tr); // 必须这样才会响应， 其它使用方法不会响应该
+
+```
+
+
+

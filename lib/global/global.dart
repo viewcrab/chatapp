@@ -9,12 +9,14 @@ class Global {
   Global._internal();
 
   // 全局数据
-  String userName = "Guest";
+  String userName = '';
   int themeMode = 0;
-  String token = "";
+  String token = '';
   String userCode = '';
   String parkCode = '';
   String orgId = '';
+  String orgName = '';
+  String userId = '';
 
   List<Map<String, dynamic>> parkList = [];
 
@@ -45,6 +47,12 @@ class Global {
   }
   void updateOrgId (String value) {
     orgId = value;
+  }
+  void updateOrgName(String value) {
+    orgName = value;
+  }
+  void updateUserId(String value) {
+    userId = value;
   }
 }
 

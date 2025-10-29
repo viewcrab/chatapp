@@ -66,22 +66,25 @@ class EditHtml {
                     return '${CONFIG["apiUrl"]}';
                   },
                   getCurrentOrgName:function () {
-                    return '${CONFIG["apiUrl"]}';
+                    return '${Global().orgName}';
                   },
                   getPersonId:function () {
-                    return '${CONFIG["apiUrl"]}';
+                    return '${Global().userId}';
                   },
                   getUserCode:function () {
-                    return '${CONFIG["apiUrl"]}';
+                    return '${Global().userCode}';
+                  },
+                  getUserName:function () {
+                    return '${Global().userCode}';
                   },
                   getDisplayName:function () {
-                    return '${CONFIG["apiUrl"]}';
+                    return '${Global().userName}';
                   },
-                  getCurrentWorkcenterCode:function () {
-                    return '${CONFIG["apiUrl"]}';
+                  getCurrentWorkcenterCode:function () { // 工作中心
+                    return '工作中心';
                   },
-                  getCurrentWorkcenterName: function() {
-                     return '${CONFIG["apiUrl"]}';
+                  getCurrentWorkcenterName: function() { // 工作中心， 暂不需要
+                     return '工作中心';
                   },
                   getLanguage: function() {
                      return 'zh';

@@ -4,6 +4,7 @@ import 'package:itv/global/global.dart';
 import 'package:itv/style/text_style.dart';
 import 'package:itv/utils/zipUtils.dart';
 import 'package:itv/components/elButton/el_button.dart';
+import 'package:itv/global/page.dart';
 import 'package:itv/sql/app_sql.dart';
 import 'package:get/get.dart';
 class AppshopPage extends StatefulWidget {
@@ -219,6 +220,7 @@ class AppshopPageState extends State<AppshopPage> {
                                     onPressed: () {
                                       final _type = items[index]['_type'];
                                       if (_type != 'open') {
+                                        PageRestart().updateMyApp(true);
                                         _downApp(index);
                                         return;
                                       }

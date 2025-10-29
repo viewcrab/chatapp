@@ -9,9 +9,10 @@ class Lang extends Translations {
       'change_lang': 'Change Language',
       'home': 'Home',
       'message': 'Message',
-      'userCode': 'userCode',
+      'user': 'User',
       'my': 'My',
-      'myapp': 'App'
+      'myapp': 'App',
+      'setting': 'Setting',
     },
     'zh': { // 简体中文
       'hello': '你好',
@@ -19,9 +20,10 @@ class Lang extends Translations {
       'change_lang': '切换语言',
       'home': '首页',
       'message': '消息',
-      'userCode': '帐户',
+      'user': '帐户',
       'my': '我的',
-      'myapp': '我的应用'
+      'myapp': '我的应用',
+      'setting': '设置',
     },
     'ja': { // 日语
       'hello': 'こんにちは',
@@ -31,7 +33,8 @@ class Lang extends Translations {
       'message': '消息2',
       'userCode': '帐户',
       'my': '我的2',
-      'myapp': 'App'
+      'myapp': 'App',
+      'setting': '设置'
     },
   };
 }

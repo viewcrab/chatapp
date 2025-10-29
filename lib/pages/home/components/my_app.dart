@@ -9,10 +9,10 @@ class MyApp extends StatefulWidget {
   const MyApp({super.key, this.version = false});
 
   @override
-  _MyAppState createState() => _MyAppState();
+  MyAppState createState() => MyAppState();
 }
 
-class _MyAppState extends State<MyApp> with AutomaticKeepAliveClientMixin {
+class MyAppState extends State<MyApp> with AutomaticKeepAliveClientMixin {
   List<Map<String, dynamic>> items = [];
   bool _isLoading = false;
   bool _hasMore = true;
@@ -20,8 +20,15 @@ class _MyAppState extends State<MyApp> with AutomaticKeepAliveClientMixin {
   final ScrollController _scrollController = ScrollController();
   late bool _version;
 
+
   @override
   bool get wantKeepAlive => true; // tab切换时保留状态，不刷新，不用这个会重新初始化  AutomaticKeepAliveClientMixin
+
+
+  void restartData() {
+    print('刷新本地组件');
+    _refreshData();
+  }
 
   @override
   void initState() {
@@ -35,10 +42,11 @@ class _MyAppState extends State<MyApp> with AutomaticKeepAliveClientMixin {
     super.didUpdateWidget(oldWidget);
 
     if (widget.version != oldWidget.version) {
-      print('-------刷新----------');
       _refreshData();
     }
   }
+
+
 
   @override
   void dispose() {
@@ -194,8 +202,8 @@ class _MyAppState extends State<MyApp> with AutomaticKeepAliveClientMixin {
     super.build(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          '我的应用',
+        title: Text(
+          'myapp'.tr,
           style: TextStyle(color: Colors.white, fontSize: 20),
         ),
 

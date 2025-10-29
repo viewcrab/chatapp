@@ -58,7 +58,7 @@ class _MyState extends State<My> with AutomaticKeepAliveClientMixin {
             child: Column(
               children: [
                 ClickLink(
-                  title: 'userCode'.tr,
+                  title: 'user'.tr,
                   backgroundColor: Colors.white,
                   icon: 0xe605,
                   onTap: () {

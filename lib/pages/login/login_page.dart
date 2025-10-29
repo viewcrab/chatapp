@@ -59,15 +59,22 @@ class _LoginPageState extends State<LoginPage> {
         _isLoading = true;
       });
       // 模拟登录过程
+
       try {
         final res = await CommonApi.loginUser(account: _usernameController.text, secrectKey: _passwordController.text);
         if(res['code'] == '0') {
           _saveLoginInfo();
+          print('token:${res['data']['accessToken']}');
           Global().updateToken(res['data']['accessToken']);
           Global().updateUserCode(res['data']['userCode']);
           Global().updateUserName(res['data']['userName']);
+          Global().updateUserId(res['data']['id'].toString());
           if (!mounted) return;
-          _getUserMessage(context);
+          _getUserMessage();
+        } else {
+          setState(() {
+            _isLoading = false;
+          });
         }
       } catch (e) {
         setState(() {
@@ -78,13 +85,14 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
-  Future<void> _getUserMessage(BuildContext context) async {
+  Future<void> _getUserMessage() async {
     try {
       final res = await CommonApi.getUserMessage(userCode: Global().userCode);
       if (res['code'] == '0') {
         Global().updateParkCode(res['data']['user']['industryParks']);
         Global().updateParkList(res['data']['userOrgs']['data'].cast<Map<String, dynamic>>());
         Global().updateOrgId(res['data']['user']['invOrgId']);
+        Global().updateOrgName(res['data']['user']['industryParks']);
         if (!mounted) return;
         Get.offAllNamed("/home");
         setState(() {
@@ -92,6 +100,12 @@ class _LoginPageState extends State<LoginPage> {
         });
       }
     } catch(e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('已清除保存的账号信息'),
+          backgroundColor: Colors.blue,
+        ),
+      );
       setState(() {
         _isLoading = false;
       });

@@ -34,6 +34,8 @@ class HttpUtil {
         options.headers['Platform'] = 'Flutter';
         options.headers['App-Version'] = '1.0.0';
         options.headers['AccessToken'] = Global().token;
+        print('sendUrl:${options.uri}');
+        print('sendData:${options.data}');
         // if (kDebugMode) {
         //   print('Request URL: ${options.uri}');
         //   print('Request Headers: ${options.headers}');
