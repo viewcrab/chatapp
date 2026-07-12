@@ -32,7 +32,6 @@ class IndexPage extends StatelessWidget {
             title: '下载网页2',
             style: TDCellStyle.cellStyle(context),
             onClick:  (cell) async {
-              print('----------------------------------');
               await SavePower.downloadZip('https://anapi-uat.annto.com/api-oss/public/oss/file/hashDownload/1758009617342_2f09b650-92d3-11f0-a46a-0cda411d44b3.zip');
             })
       ],

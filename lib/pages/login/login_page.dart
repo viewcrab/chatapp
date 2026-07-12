@@ -66,7 +66,7 @@ class _LoginPageState extends State<LoginPage> {
         if(res['code'] == '0') {
           _saveLoginInfo();
           print('token:${res['data']['accessToken']}');
-          Global().updateToken(res['data']['accessToken']);
+          Global().updateToken(res['data']['token']);
           Global().updateUserCode(res['data']['userCode']);
           Global().updateUserName(res['data']['userName']);
           Global().updateUserId(res['data']['id'].toString());
@@ -91,7 +91,6 @@ class _LoginPageState extends State<LoginPage> {
       final res = await CommonApi.getUserMessage(userCode: Global().userCode);
       if (res['code'] == '0') {
         Global().updateParkCode(res['data']['user']['industryParks']);
-        Global().updateParkList(res['data']['userOrgs']['data'].cast<Map<String, dynamic>>());
         Global().updateOrgId(res['data']['user']['invOrgId']);
         Global().updateOrgName(res['data']['user']['industryParks']);
         if (!mounted) return;

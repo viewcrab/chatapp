@@ -60,7 +60,6 @@ class UserSetting extends StatelessWidget {
     await prefs.remove('password');
     await prefs.remove('rememberMe');
     Global().updateParkCode('');
-    Global().updateParkList([]);
     Global().updateOrgId('');
     Get.toNamed('/login');
   }
