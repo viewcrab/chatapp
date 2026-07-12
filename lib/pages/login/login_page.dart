@@ -61,6 +61,7 @@ class _LoginPageState extends State<LoginPage> {
       // 模拟登录过程
 
       try {
+        print('登录点击');
         final res = await CommonApi.loginUser(account: _usernameController.text, secrectKey: _passwordController.text);
         if(res['code'] == '0') {
           _saveLoginInfo();

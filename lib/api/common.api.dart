@@ -21,12 +21,13 @@ class CommonApi {
     required String account,
     required String secrectKey,
   }) async {
+    print('Rsa.setEncrypt');
     final key = await Rsa.setEncrypt(secrectKey);
     final response = await http.post(
-      '/api-auth/public/encSsoLogin',
+      '/api/user/login',
       data: {
-        'account': account,
-        'secrectKey': key,
+        'userCode': account,
+        'pwd': key,
       },
     );
     return response.data;

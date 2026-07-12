@@ -13,7 +13,7 @@ void main() {
     print('📋 STACK TRACE: ${details.stack}');
   };
 
-  // 添加全局错误捕获
+  // 添加全局错误 捕获
   PlatformDispatcher.instance.onError = (error, stack) {
     print('🚨 GLOBAL ERROR: $error');
     print('📋 STACK TRACE: $stack');
