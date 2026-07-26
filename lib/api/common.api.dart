@@ -21,7 +21,6 @@ class CommonApi {
     required String account,
     required String secrectKey,
   }) async {
-    print('Rsa.setEncrypt');
     final key = await Rsa.setEncrypt(secrectKey);
     final response = await http.post(
       '/api/user/login',
@@ -37,7 +36,7 @@ class CommonApi {
     required String userCode
   }) async {
     final response = await http.get(
-      '/api-lmes/user/login',
+      '/api-lmes/user/token',
       queryParameters: {
         'loginName': userCode,
         'timezoneOffset': 0,
@@ -45,6 +44,8 @@ class CommonApi {
     );
     return response.data;
   }
+
+
 
   static Future<Map<String, dynamic>> getMessage({
     required String industryParkCode

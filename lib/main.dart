@@ -5,8 +5,6 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'lang/app_localizations.dart';
 import 'package:get/get.dart'; // 引入 GetX
 import 'package:itv/lang/lang.dart';
-
-
 void main() {
   FlutterError.onError = (details) {
     print('❌ FLUTTER ERROR: ${details.exception}');

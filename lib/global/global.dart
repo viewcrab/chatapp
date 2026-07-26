@@ -1,4 +1,13 @@
+import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:itv/http/http.dart';
+
+/// App 启动时鉴权结果
+enum BootAuthResult {
+  authenticated, // token 有效，或刷新成功
+  needLogin,     // 无 token / refresh 失败，需要登录
+}
+
 class Global {
   // 单例实例
   static final Global _instance = Global._internal();
@@ -74,40 +83,53 @@ class Global {
     await prefs.setString('orgId', orgId);
     await prefs.setString('orgName', orgName);
     await prefs.setString('userId', userId);
-    await prefs.setString('refreshToken', parkList.toString());
+    await prefs.setString('refreshToken', refreshToken);
   }
 
   void updateUserName(String value) {
+    final prefs = _prefs!;
+    prefs.setString('userName', value);
     userName = value;
 
   }
-  // 数据操作方法
-  void updateUser(String name) {
-    userName = name;
-    // 可以在这里添加通知监听者的逻辑
-  }
 
   void updateToken(String value) {
+    final prefs = _prefs!;
+    prefs.setString('token', value);
     token = value;
   }
 
   void updateUserCode(String value) {
+    final prefs = _prefs!;
+    prefs.setString('userCode', value);
     userCode = value;
   }
 
   void updateParkCode (String value) {
+    final prefs = _prefs!;
+    prefs.setString('parkCode', value);
     parkCode = value;
   }
 
   void updateOrgId (String value) {
+    final prefs = _prefs!;
+    prefs.setString('orgId', value);
     orgId = value;
   }
   void updateOrgName(String value) {
+    final prefs = _prefs!;
+    prefs.setString('orgName', value);
     orgName = value;
   }
   void updateUserId(String value) {
+    final prefs = _prefs!;
+    prefs.setString('userId', value);
     userId = value;
   }
-
+  void updateRefreshToken(String value) {
+    final prefs = _prefs!;
+    prefs.setString('refreshToken', value);
+    refreshToken = value;
+  }
 }
 
