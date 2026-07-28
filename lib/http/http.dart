@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:itv/config/config.dart';
 import 'package:itv/global/global.dart';
+
 class HttpUtil {
   static final HttpUtil _instance = HttpUtil._internal();
   factory HttpUtil() => _instance;
@@ -10,6 +11,11 @@ class HttpUtil {
   // 基础配置
   static const int connectTimeout = 15000; // 15秒
   static const int receiveTimeout = 15000; // 15秒
+
+  // 防止同时刷新多次的锁
+  bool _isRefreshing = false;
+  // 存储等待重试的请求队列
+  final List<RequestOptions> _retryQueue = [];
 
   HttpUtil._internal() {
     // 初始化 Dio
@@ -26,63 +32,135 @@ class HttpUtil {
 
     dio = Dio(options);
 
-    // 添加拦截器
-    dio.interceptors.add(InterceptorsWrapper(
-      onRequest: (RequestOptions options, RequestInterceptorHandler handler) {
-        // 请求前统一添加头部
-        options.headers['Authorization'] = 'Bearer your_token_here';
-        options.headers['Platform'] = 'Flutter';
-        options.headers['App-Version'] = '1.0.0';
+    // 添加自定义拦截器（这里添加 Token 刷新逻辑）
+    dio.interceptors.add(_tokenInterceptor);
+
+    // 添加日志拦截器（调试模式）
+    if (kDebugMode) {
+      dio.interceptors.add(LogInterceptor(
+        request: true,
+        requestHeader: true,
+        requestBody: true,
+        responseHeader: true,
+        responseBody: true,
+        error: true,
+      ));
+    }
+  }
+
+  // Token 刷新拦截器
+  Interceptor get _tokenInterceptor => InterceptorsWrapper(
+    onRequest: (RequestOptions options, RequestInterceptorHandler handler) {
+      // 请求前统一添加头部
+      options.headers['Authorization'] = 'Bearer your_token_here';
+      options.headers['Platform'] = 'Flutter';
+      options.headers['App-Version'] = '1.0.0';
+      if (Global().token.isNotEmpty) {
         options.headers['AccessToken'] = Global().token;
+      }
+      if (kDebugMode) {
         print('sendUrl:${options.uri}');
         print('sendData:${options.data}');
-        // if (kDebugMode) {
-        //   print('Request URL: ${options.uri}');
-        //   print('Request Headers: ${options.headers}');
-        //   if (options.data != null) {
-        //     print('Request Body: ${options.data}');
-        //   }
-        // }
+      }
+      return handler.next(options);
+    },
+    onResponse: (Response response, ResponseInterceptorHandler handler) {
+      if (kDebugMode) {
+        print('Response Status: ${response.statusCode}');
+        print('Response Data: ${response.data}');
+      }
+      return handler.next(response);
+    },
+    onError: (DioException error, ErrorInterceptorHandler handler) async {
+      // 1. 判断是否是 Token 过期 (假设后端 401 表示未授权)
+      if (error.response?.statusCode == 401) {
+        final options = error.requestOptions;
 
-        return handler.next(options);
-      },
-      onResponse: (Response response, ResponseInterceptorHandler handler) {
-        if (kDebugMode) {
-          print('Response Status: ${response.statusCode}');
-          print('Response Data: ${response.data}');
+        // 如果刷新 Token 的接口本身都 401 了，说明 RefreshToken 也过期了
+        if (options.path.contains('/api/refresh/token')) {
+          _goToLoginPage();
+          return handler.next(error);
         }
-        return handler.next(response);
-      },
-      onError: (DioException error, ErrorInterceptorHandler handler) {
-        if (kDebugMode) {
-          print('Error: ${error.message}');
-          print('Error Response: ${error.response?.data}');
-        }
-        print('----------------------error------------');
-        return handler.next(error);
-      },
-    ));
 
-    // 添加日志拦截器（仅调试模式）
-    // if (kDebugMode) {
-    //   dio.interceptors.add(LogInterceptor(
-    //     request: true,
-    //     requestHeader: true,
-    //     requestBody: true,
-    //     responseHeader: true,
-    //     responseBody: true,
-    //     error: true,
-    //   ));
-    // }
+        // 2. 尝试刷新 Token
+        try {
+          if (_isRefreshing) {
+            // 如果正在刷新，把当前请求加入等待队列
+            _retryQueue.add(options);
+            return;
+          }
+
+          _isRefreshing = true;
+
+          // 3. 调用刷新接口
+          final refreshToken = await _getLocalRefreshToken();
+          final response = await dio.post(
+            '/api/refresh/token',
+            data: {'refreshToken': refreshToken},
+          );
+
+          // 4. 保存新 Token
+          final newAccessToken = response.data['accessToken'];
+          await _saveLocalToken(newAccessToken);
+
+          // 5. 刷新成功！重试所有队列中的请求
+          _isRefreshing = false;
+
+          // 重试当前失败的请求（使用新 Token）
+          final newOptions = options..headers['Authorization'] = 'Bearer $newAccessToken';
+          final retryResponse = await dio.request(
+            newOptions.path,
+            options: Options(
+              method: newOptions.method,
+              headers: newOptions.headers,
+            ),
+            data: newOptions.data,
+            queryParameters: newOptions.queryParameters,
+          );
+          return handler.resolve(retryResponse);
+
+        } catch (e) {
+          // 6. 刷新失败，清除本地数据，跳转到登录页
+          _isRefreshing = false;
+          _retryQueue.clear();
+          _goToLoginPage();
+          return handler.next(error);
+        }
+      }
+
+      // 非 401 错误，直接放行给 UI 处理
+      return handler.next(error);
+    },
+  );
+
+  // 模拟获取本地 RefreshToken
+  Future<String> _getLocalRefreshToken() async {
+    // 从本地存储获取 RefreshToken
+    // 例如：SharedPreferences 或 GetStorage
+    return 'your_refresh_token_here';
+  }
+
+  // 模拟保存 Token
+  Future<void> _saveLocalToken(String token) async {
+    // 保存 Token 到本地存储
+    // 例如：SharedPreferences 或 GetStorage
+    Global().token = token;
+  }
+
+  // 跳转到登录页
+  void _goToLoginPage() {
+    // 实现跳转逻辑
+    // 例如：Get.offAllNamed('/login');
+    print('跳转到登录页');
   }
 
   // GET 请求
   Future<Response> get(
-    String path, {
-    Map<String, dynamic>? queryParameters,
-    Options? options,
-    CancelToken? cancelToken,
-  }) async {
+      String path, {
+        Map<String, dynamic>? queryParameters,
+        Options? options,
+        CancelToken? cancelToken,
+      }) async {
     try {
       final Response response = await dio.get(
         path,
@@ -98,12 +176,12 @@ class HttpUtil {
 
   // POST 请求
   Future<Response> post(
-    String path, {
-    dynamic data,
-    Map<String, dynamic>? queryParameters,
-    Options? options,
-    CancelToken? cancelToken,
-  }) async {
+      String path, {
+        dynamic data,
+        Map<String, dynamic>? queryParameters,
+        Options? options,
+        CancelToken? cancelToken,
+      }) async {
     try {
       final Response response = await dio.post(
         path,
@@ -120,12 +198,12 @@ class HttpUtil {
 
   // PUT 请求
   Future<Response> put(
-    String path, {
-    dynamic data,
-    Map<String, dynamic>? queryParameters,
-    Options? options,
-    CancelToken? cancelToken,
-  }) async {
+      String path, {
+        dynamic data,
+        Map<String, dynamic>? queryParameters,
+        Options? options,
+        CancelToken? cancelToken,
+      }) async {
     try {
       final Response response = await dio.put(
         path,
@@ -142,12 +220,12 @@ class HttpUtil {
 
   // DELETE 请求
   Future<Response> delete(
-    String path, {
-    dynamic data,
-    Map<String, dynamic>? queryParameters,
-    Options? options,
-    CancelToken? cancelToken,
-  }) async {
+      String path, {
+        dynamic data,
+        Map<String, dynamic>? queryParameters,
+        Options? options,
+        CancelToken? cancelToken,
+      }) async {
     try {
       final Response response = await dio.delete(
         path,
@@ -164,17 +242,6 @@ class HttpUtil {
 
   // 错误处理
   dynamic _handleError(DioException error) {
-    // Fluttertoast.showToast(
-    //   msg: "错误信息错误信息错误信息错误信息错误信息",
-    //   toastLength: Toast.LENGTH_SHORT,
-    //   gravity: ToastGravity.CENTER,
-    //   timeInSecForIosWeb: 1,
-    //   backgroundColor: Colors.blue,
-    //   textColor: Colors.white,
-    //   webBgColor: 'rgba(0,0,0,0.5)',
-    //   webPosition: 'bottom',
-    //   fontSize: 16.0,
-    // );
     switch (error.type) {
       case DioExceptionType.connectionTimeout:
         throw '连接超时';
@@ -182,6 +249,8 @@ class HttpUtil {
         throw '发送超时';
       case DioExceptionType.receiveTimeout:
         throw '接收超时';
+      case DioExceptionType.transformTimeout:
+        throw '数据处理超时';
       case DioExceptionType.badCertificate:
         throw '证书错误';
       case DioExceptionType.badResponse:
@@ -207,13 +276,3 @@ class HttpUtil {
 }
 
 final http = HttpUtil();
-/**
- * 方法传入header
- * options: Options(
-        headers: {
-          'Custom-Header': 'custom-value',
-          'Another-Header': 'another-value',
-        },
-      ),
- * 
- */
