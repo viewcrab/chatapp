@@ -1,11 +1,13 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:get_storage/get_storage.dart';
+import 'package:itv/controllers/auth_controller.dart';
 import './routes/routes.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'lang/app_localizations.dart';
 import 'package:get/get.dart'; // 引入 GetX
 import 'package:itv/lang/lang.dart';
-void main() {
+void main() async {
   FlutterError.onError = (details) {
     print('❌ FLUTTER ERROR: ${details.exception}');
     print('📋 STACK TRACE: ${details.stack}');
@@ -17,9 +19,50 @@ void main() {
     print('📋 STACK TRACE: $stack');
     return true;
   };
-
+  await GetStorage.init();
   runApp(const MyApp());
 }
+
+
+// ✅ 在类外部定义路由处理函数
+void handleRouting(Routing? routing) {
+  // 防止在路由跳转过程中重复触发
+  if (routing?.isBack == true) return;
+  
+  // 防止在 TabBarView 切换时触发
+  final currentRoute = routing?.current ?? '';
+  if (currentRoute.contains('/home')) return; // HomePage 相关路由不处理
+  
+  try {
+    final authController = Get.find<AuthController>();
+    final isLoggedIn = authController.isLoggedIn;
+    const publicRoutes = ['/login', '/register'];
+    
+    // 如果未登录且访问非公开页面 → 拦截
+    if (!isLoggedIn && !publicRoutes.contains(currentRoute)) {
+      // 避免无限循环
+      if (currentRoute != '/login') {
+        print('🔒 拦截：未登录用户访问 $currentRoute');
+        Get.offAllNamed('/login', arguments: {'redirect': currentRoute});
+      }
+      return;
+    }
+    
+    // 如果已登录但访问登录页 → 重定向到首页
+    if (isLoggedIn && currentRoute == '/login') {
+      print('✅ 已登录，重定向到首页');
+      Get.offAllNamed('/home');
+      return;
+    }
+
+    print('[路由调试] 当前路由: ${routing?.current}');
+    print('[路由调试] 前一个路由: ${routing?.previous}');
+  } catch (e) {
+    // 如果 AuthController 还未初始化，忽略
+    print('⚠️ 路由拦截器未就绪: $e');
+  }
+}
+
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
@@ -30,13 +73,11 @@ class MyApp extends StatelessWidget {
       getPages: RouteList,
       initialRoute: '/',
       navigatorObservers: [routeObserver],
+      initialBinding: BindingsBuilder(() {
+        Get.put(AuthController(), permanent: true);
+      }),
       defaultTransition: Transition.rightToLeft,
-      routingCallback: (Routing? routing) {
-        print('[路由调试] 移除: ${routing?.isBack}');
-        print('[路由调试] 当前路由: ${routing?.current}');
-        print('[路由调试] 前一个路由: ${routing?.previous}');
-        print('[路由调试] 路由类型: ${routing?.route}');
-      },
+      routingCallback: handleRouting,
       // 添加多语言支持配置
       localizationsDelegates: const [
         AppLocalizations.delegate,
@@ -59,3 +100,4 @@ class MyApp extends StatelessWidget {
     );
   }
 }
+

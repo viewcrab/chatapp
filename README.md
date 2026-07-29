@@ -108,6 +108,7 @@ flutter run -d windows
 
 # 运行在 Chrome 浏览器
 flutter run -d chrome
+flutter run -d chrome --web-port=9000
 
 # 运行在 Edge 浏览器
 flutter run -d edge

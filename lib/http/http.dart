@@ -1,8 +1,11 @@
+import 'dart:math';
+
 import 'package:dio/dio.dart';
+import 'package:dio/browser.dart'; 
 import 'package:flutter/foundation.dart';
 import 'package:itv/config/config.dart';
 import 'package:itv/global/global.dart';
-
+import 'package:itv/utils/toast_utils.dart';
 class HttpUtil {
   static final HttpUtil _instance = HttpUtil._internal();
   factory HttpUtil() => _instance;
@@ -11,6 +14,7 @@ class HttpUtil {
   // 基础配置
   static const int connectTimeout = 15000; // 15秒
   static const int receiveTimeout = 15000; // 15秒
+  
 
   // 防止同时刷新多次的锁
   bool _isRefreshing = false;
@@ -32,6 +36,9 @@ class HttpUtil {
 
     dio = Dio(options);
 
+    if (kIsWeb) {
+      (dio.httpClientAdapter as BrowserHttpClientAdapter).withCredentials = true;
+    }
     // 添加自定义拦截器（这里添加 Token 刷新逻辑）
     dio.interceptors.add(_tokenInterceptor);
 
@@ -242,6 +249,8 @@ class HttpUtil {
 
   // 错误处理
   dynamic _handleError(DioException error) {
+    print('错误类型3: ${error.type}');
+    
     switch (error.type) {
       case DioExceptionType.connectionTimeout:
         throw '连接超时';
@@ -262,6 +271,8 @@ class HttpUtil {
           throw '请求地址不存在';
         } else if (error.response?.statusCode == 500) {
           throw '服务器内部错误';
+        } else if(error.response?.statusCode == 400) {
+          throw error.response?.data?['message'] ?? '请求失败';
         } else {
           throw '网络错误: ${error.response?.statusCode}';
         }

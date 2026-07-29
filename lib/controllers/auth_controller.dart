@@ -1,70 +1,91 @@
+// lib/controllers/user_controller.dart
 import 'package:get/get.dart';
-import '../models/user_info.dart';
+import 'package:get_storage/get_storage.dart';
+import 'package:itv/models/user_model.dart';
 
 class AuthController extends GetxController {
-  // 可观察状态
-  var isLoggedIn = false.obs;
-  var userInfo = Rx<UserInfo?>(null);
-  var isLoading = false.obs;
-  var errorMessage = ''.obs;
-
-  // 计算属性
-  String get userName => userInfo.value?.name ?? '游客';
-  String? get userAvatar => userInfo.value?.avatar;
-  String? get userToken => userInfo.value?.token;
-
-  /// 登录
-  Future<bool> login(String username, String password) async {
-    try {
-      isLoading.value = true;
-      errorMessage.value = '';
-      
-      // 模拟网络请求
-      await Future.delayed(const Duration(seconds: 1));
-      
-      // 模拟登录成功
-      final user = UserInfo(
-        id: '123456',
-        name: username,
-        email: '$username@example.com',
-        token: 'fake_token_${DateTime.now().millisecondsSinceEpoch}',
-      );
-      
-      userInfo.value = user;
-      isLoggedIn.value = true;
-      isLoading.value = false;
-      
-      return true;
-    } catch (e) {
-      isLoading.value = false;
-      errorMessage.value = '登录失败: ${e.toString()}';
-      return false;
-    }
-  }
-
-  /// 登出
-  Future<void> logout() async {
-    userInfo.value = null;
-    isLoggedIn.value = false;
-    // 跳转到登录页
-    Get.offAllNamed('/login');
-  }
-
-  /// 检查登录状态
-  Future<void> checkLoginStatus() async {
-    // 从本地存储读取 token 并自动登录
-    // 这里可以集成 SharedPreferences 或 Hive
-  }
+  // 使用 Rx 变量实现响应式
+  final user = Rx<UserModel?>(null);
+  
+  // GetStorage 实例
+  final box = GetStorage();
+  
+  // 存储键名
+  static const String USER_KEY = 'user_data';
 
   @override
   void onInit() {
     super.onInit();
-    checkLoginStatus();
+    // 初始化时从本地加载数据
+    loadUserFromStorage();
   }
 
-  @override
-  void onClose() {
-    // 清理资源
-    super.onClose();
+  // 从本地存储加载用户数据
+  void loadUserFromStorage() {
+    final userData = box.read(USER_KEY);
+    if (userData != null) {
+      user.value = UserModel.fromJson(userData);
+    }
   }
+
+  // 保存用户数据（登录时调用）
+  void saveUser(UserModel userData) {
+    user.value = userData;
+    // 保存到本地存储
+    box.write(USER_KEY, userData.toJson());
+  }
+
+  // 更新用户信息（部分更新）
+  void updateUser({
+    String? refreshToken,
+    String? token,
+    String? userCode,
+    String? mobile,
+    String? nickName,
+    String? name,
+    String? avatar,
+  }) {
+    if (user.value != null) {
+      user.value = user.value!.copyWith(
+        refreshToken: refreshToken,
+        token: token,
+        userCode: userCode,
+        mobile: mobile,
+        nickName: nickName,
+        name: name,
+        avatar: avatar,
+      );
+      // 更新存储
+      box.write(USER_KEY, user.value!.toJson());
+    }
+  }
+
+  // 更新 Token
+  void updateToken(String newToken, String newRefreshToken) {
+    if (user.value != null) {
+      user.value = user.value!.copyWith(
+        token: newToken,
+        refreshToken: newRefreshToken,
+      );
+      box.write(USER_KEY, user.value!.toJson());
+    }
+  }
+
+  // 清除用户数据（退出登录）
+  void clearUser() {
+    user.value = null;
+    box.remove(USER_KEY);
+  }
+
+  // 检查是否已登录
+  bool get isLoggedIn => user.value != null && user.value!.token != null;
+
+  // 获取 Token
+  String? get token => user.value?.token;
+  
+  // 获取 RefreshToken
+  String? get refreshToken => user.value?.refreshToken;
+
+  // 获取用户信息
+  UserModel? get userInfo => user.value;
 }
