@@ -37,7 +37,7 @@ void handleRouting(Routing? routing) {
     final authController = Get.find<AuthController>();
     final isLoggedIn = authController.isLoggedIn;
     const publicRoutes = ['/login', '/register'];
-    
+    print('是否登录：$isLoggedIn');
     // 如果未登录且访问非公开页面 → 拦截
     if (!isLoggedIn && !publicRoutes.contains(currentRoute)) {
       // 避免无限循环

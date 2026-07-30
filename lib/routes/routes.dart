@@ -29,13 +29,7 @@ import 'package:itv/pages/code/scanner_page.dart';
 // GoRouter configuration
 final WatchRouterObserver routeObserver = WatchRouterObserver();
 
-class AuthMiddleware extends GetMiddleware {
-  @override
-  RouteSettings? redirect(String? route) {
-    // 检查用户登录状态，这里假设有一个AuthService
-    return Global().token.length > 0 ? null : RouteSettings(name: '/login');
-  }
-}
+
 
 final RouteList = [
   GetPage(
@@ -45,17 +39,14 @@ final RouteList = [
   GetPage(
     name: '/home',
     page: () => const HomePage(),
-    middlewares: [AuthMiddleware()],
   ),
   GetPage(
     name: '/appshop',
     page: () => AppshopPage(),
-    middlewares: [AuthMiddleware()],
   ),
   GetPage(
     name: '/webapp/:id',
     page: () => Webapp(id: 1),
-    middlewares: [AuthMiddleware()],
   ),
   GetPage(name: '/browser', page: () => const BrowserPage()),
   GetPage(name: '/wechat', page: () => const WeChat()),
@@ -70,23 +61,19 @@ final RouteList = [
   GetPage(
     name: '/user/info',
     page: () => const UserInfo(),
-    middlewares: [AuthMiddleware()],
   ),
   GetPage(
     // Optional, add name to your routes. Allows you navigate by name instead of path
     name: '/user/code',
     page: () => const UserCode(),
-    middlewares: [AuthMiddleware()],
   ),
   GetPage(
     name: '/user/setting',
     page: () => const UserSetting(),
-    middlewares: [AuthMiddleware()],
   ),
   GetPage(
     name: '/scanner',
     page: () => const ScannerPage(),
     transition: Transition.zoom,
-    middlewares: [AuthMiddleware()],
   ),
 ];

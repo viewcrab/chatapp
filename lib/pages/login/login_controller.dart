@@ -3,13 +3,16 @@ import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:itv/api/common.api.dart';
+import 'package:itv/controllers/auth_controller.dart';
 import 'package:itv/global/global.dart';
+import 'package:itv/models/user_model.dart';
 
 class LoginController extends GetxController {
   // ========== 表单相关 ==========
   final formKey = GlobalKey<FormState>();
   final usernameController = TextEditingController();
   final passwordController = TextEditingController();
+  final authController = Get.find<AuthController>();
 
   // ========== 响应式状态 ==========
   var rememberMe = false.obs;
@@ -112,17 +115,8 @@ class LoginController extends GetxController {
       if (res['code'] == 200) {
         // 保存登录信息
         _saveLoginInfo();
-
-        print('token:${res['data']['accessToken']}');
-
-        // 更新全局状态
-        Global().updateToken(res['data']['token']);
-        Global().updateUserCode(res['data']['userCode']);
-        Global().updateUserName(res['data']['userName']);
-        Global().updateUserId(res['data']['id'].toString());
-
-        // 获取用户信息
-        await _getUserMessage();
+        authController.saveUser(UserModel.fromJson(res['data']));
+        Get.offAllNamed('home');
       } else {
         isLoading.value = false;
         Get.snackbar(
@@ -144,6 +138,7 @@ class LoginController extends GetxController {
       );
     }
   }
+  
 
   /// 获取用户信息
   Future<void> _getUserMessage() async {
