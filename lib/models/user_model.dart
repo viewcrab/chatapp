@@ -29,6 +29,7 @@ class UserModel {
       nickName: json['nickName'],
       name: json['name'],
       avatar: json['avatar'],
+      id: json['id'],
     );
   }
 
@@ -66,6 +67,7 @@ class UserModel {
       nickName: nickName ?? this.nickName,
       name: name ?? this.name,
       avatar: avatar ?? this.avatar,
+      id: id ?? this.id,
     );
   }
 }

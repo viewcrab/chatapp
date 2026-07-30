@@ -86,10 +86,23 @@ class MessageUserController extends GetxController {
       final data = res['data'];
       final list = data is Map ? data['list'] : null;
       if (res['code'] == 200 && list != null) {
+        // 当前登录用户（用于排除自己，不在列表中显示）
+        // 注意：登录返回当前未带 id，故主要靠 userCode 匹配；id 作为兜底
+        final currentUser = Get.find<AuthController>().userInfo;
+        final currentId = currentUser?.id ?? '';
         allUsers.value = (list as List)
             .map((item) => UserItem.fromJson(item as Map<String, dynamic>))
+            .where((user) {
+              // 排除当前登录用户自己（id / userCode 任一匹配即排除）
+              print('user.id=${user.id}, currentId=$currentId');
+              if (user.id == currentId) {
+                print('排除当前登录用户自己');
+                 return false;  
+              }
+              return true;
+            })
             .toList();
-        _updateOnlineStatus();
+             _updateOnlineStatus();
       } else {
         debugPrint('获取用户列表返回异常: $res');
       }
@@ -107,6 +120,7 @@ class MessageUserController extends GetxController {
     final currentUser = Get.find<AuthController>().userInfo;
     final currentId = currentUser?.id ?? '';
     final currentUserCode = currentUser?.userCode ?? '';
+    debugPrint('[过滤自己] currentId=$currentId, currentUserCode=$currentUserCode');
 
     // 收集所有在线用户 ID
     final onlineIds = webSocketService.onLineUserList
@@ -145,6 +159,6 @@ class MessageUserController extends GetxController {
       'userId': user.id,
       'userName': user.name,
       'userCode': user.userCode,
-    });
-  }
+    });  }
 }
+

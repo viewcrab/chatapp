@@ -65,7 +65,6 @@ class HttpUtil {
       options.headers['Authorization'] = 'Bearer your_token_here';
       options.headers['Platform'] = 'Flutter';
       options.headers['App-Version'] = '1.0.0';
-      
       options.headers['x-access-token'] = userData != null && userData['token'] != null ? userData['token'] ?? '' : ''; 
       if (kDebugMode) {
         print('sendUrl:${options.uri}');
