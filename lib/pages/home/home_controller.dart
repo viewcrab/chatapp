@@ -4,7 +4,8 @@ import 'package:get/get.dart';
 import 'package:itv/api/common.api.dart';
 import 'package:itv/global/global.dart';
 import 'package:itv/global/page.dart';
-import 'package:itv/pages/home/components/my_app.dart';
+import 'package:itv/pages/home/components/my_app_controller.dart';
+import 'package:itv/service/web_socket_service.dart';
 
 class HomeController extends GetxController with GetTickerProviderStateMixin {
   // 响应式状态
@@ -17,6 +18,7 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
   // 非响应式状态
   late TabController tabController;
   double _previousPosition = 0.0;
+  final WebSocketService webSocketService = Get.find<WebSocketService>();
 
   // Tab数据
   var tabs = <Map<String, dynamic>>[
@@ -27,8 +29,12 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
 
   var messages = <Map<String, dynamic>>[].obs;
 
-  // GlobalKey 仍然可用
-  final GlobalKey<MyAppState> childKey = GlobalKey<MyAppState>();
+  // 方式1: 如果使用 GetX 方式，不需要 GlobalKey
+  // 移除这行
+  // final GlobalKey<MyAppState> childKey = GlobalKey<MyAppState>();
+
+  // 方式2: 如果必须使用 GlobalKey（使用 StatefulWidget 版本）
+  // 需要创建对应的 State 类，下面会提供
 
   @override
   void onInit() {
@@ -39,8 +45,20 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
     tabController.addListener(_handleTabChange);
     tabController.animation?.addListener(_tabAnimation);
 
-    // 加载消息
-    getMessage();
+    // 监听消息
+    webSocketService.onMessage((data) {
+      // 处理消息
+    });
+
+    // 监听在线用户
+    ever(webSocketService.onLineUserList, (List<UserDetailItem> users) {
+      // 更新UI
+    });
+
+    // 监听连接状态
+    ever(webSocketService.isConnected, (bool connected) {
+      // 处理连接状态变化
+    });
   }
 
   @override
@@ -137,24 +155,24 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
     }
   }
 
-  // 刷新MyApp数据
+  // 刷新MyApp数据 - 使用 GetX 方式
   void refreshMyApp() {
-    childKey.currentState?.restartData();
+    try {
+      // 通过 Get.find 获取 MyAppController 并刷新
+      final myAppController = Get.find<MyAppController>();
+      myAppController.refreshData();
+    } catch (e) {
+      print('刷新MyApp失败: $e');
+    }
   }
 
-  // 更新App版本（触发子组件刷新）
+  // 更新AppVersion - 触发 MyAppView 重建
   void updateAppVersion() {
     appVersion.toggle();
   }
 
   // 路由返回后刷新
   void onPageReturn() {
-    // final previousRoute = Get.routing.previous;
-    // final currentRoute = Get.routing.current;
-
-    // if (PageRestart().myApp) {
-    //   refreshMyApp();
-    //   PageRestart().updateMyApp(false);
-    // }
+    // 可以在这里刷新
   }
 }

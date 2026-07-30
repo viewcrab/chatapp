@@ -33,12 +33,12 @@ final WatchRouterObserver routeObserver = WatchRouterObserver();
 
 final RouteList = [
   GetPage(
-    name: '/', // Opt
-    page: () => LoginPage(),
+    name: '/',
+    page: () => const HomePage(),
   ),
   GetPage(
-    name: '/home',
-    page: () => const HomePage(),
+    name: '/login', // Opt
+    page: () => LoginPage(),
   ),
   GetPage(
     name: '/appshop',

@@ -2,11 +2,13 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:itv/controllers/auth_controller.dart';
+import 'package:itv/service/web_socket_service.dart';
 import './routes/routes.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'lang/app_localizations.dart';
 import 'package:get/get.dart'; // 引入 GetX
 import 'package:itv/lang/lang.dart';
+
 void main() async {
   FlutterError.onError = (details) {
     print('❌ FLUTTER ERROR: ${details.exception}');
@@ -23,16 +25,15 @@ void main() async {
   runApp(const MyApp());
 }
 
-
 // ✅ 在类外部定义路由处理函数
 void handleRouting(Routing? routing) {
   // 防止在路由跳转过程中重复触发
   if (routing?.isBack == true) return;
-  
+
   // 防止在 TabBarView 切换时触发
   final currentRoute = routing?.current ?? '';
   if (currentRoute.contains('/home')) return; // HomePage 相关路由不处理
-  
+
   try {
     final authController = Get.find<AuthController>();
     final isLoggedIn = authController.isLoggedIn;
@@ -43,15 +44,18 @@ void handleRouting(Routing? routing) {
       // 避免无限循环
       if (currentRoute != '/login') {
         print('🔒 拦截：未登录用户访问 $currentRoute');
-        Get.offAllNamed('/login', arguments: {'redirect': currentRoute});
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          Get.offAllNamed('/login');
+        });
       }
       return;
     }
-    
     // 如果已登录但访问登录页 → 重定向到首页
     if (isLoggedIn && currentRoute == '/login') {
       print('✅ 已登录，重定向到首页');
-      Get.offAllNamed('/home');
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        Get.offAllNamed('/home');
+      });
       return;
     }
 
@@ -63,17 +67,18 @@ void handleRouting(Routing? routing) {
   }
 }
 
-
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return GetMaterialApp( // 使用 GetMaterialApp 替换my MaterialApp.router
+    return GetMaterialApp(
+      // 使用 GetMaterialApp 替换my MaterialApp.router
       getPages: RouteList,
       initialRoute: '/',
       navigatorObservers: [routeObserver],
       initialBinding: BindingsBuilder(() {
+        Get.put<WebSocketService>(WebSocketService(), permanent: true);
         Get.put(AuthController(), permanent: true);
       }),
       defaultTransition: Transition.rightToLeft,
@@ -100,4 +105,3 @@ class MyApp extends StatelessWidget {
     );
   }
 }
-

@@ -1,12 +1,12 @@
-// home_view.dart
+// home_page.dart
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'home_controller.dart';
 import './components/tab.dart';
-import './components/my_app.dart';
+import './components/my_app_view.dart';  // 导入 MyAppView
+import './components/my_view.dart';  
 import './components/tab_message.dart';
-import './components/my.dart';
-import './home_controller.dart';
+import 'components/my_view.dart';
 
 class HomePage extends GetView<HomeController> {
   const HomePage({super.key});
@@ -14,7 +14,7 @@ class HomePage extends GetView<HomeController> {
   @override
   Widget build(BuildContext context) {
     final HomeController controller = Get.put(HomeController());
-    // 使用GetX来监听路由变化
+    
     return Scaffold(
       backgroundColor: Colors.blue,
       body: Container(
@@ -37,14 +37,13 @@ class HomePage extends GetView<HomeController> {
                       refresh: controller.getMessage,
                     ),
 
-                    // Tab 2: MyApp
-                    MyApp(
-                      key: controller.childKey,
-                      version: controller.appVersion.value,
+                    // Tab 2: MyApp - 使用 ValueKey 方式
+                    MyAppView(
+                      key: ValueKey('myapp_${controller.appVersion.value}'),
                     ),
 
                     // Tab 3: My
-                    const My(),
+                    MyView(),
                   ],
                 ),
               ),

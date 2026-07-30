@@ -6,10 +6,10 @@ import 'package:itv/models/user_model.dart';
 class AuthController extends GetxController {
   // 使用 Rx 变量实现响应式
   final user = Rx<UserModel?>(null);
-  
+
   // GetStorage 实例
   final box = GetStorage();
-  
+
   // 存储键名
   static const String USER_KEY = 'user_data';
 
@@ -82,10 +82,15 @@ class AuthController extends GetxController {
 
   // 获取 Token
   String? get token => user.value?.token;
-  
+
   // 获取 RefreshToken
   String? get refreshToken => user.value?.refreshToken;
 
   // 获取用户信息
   UserModel? get userInfo => user.value;
+
+  // 获取用户名
+  String? get nickName => user.value?.nickName;
+
+  String? get name => user.value?.name;
 }

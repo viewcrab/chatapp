@@ -1,92 +1,169 @@
+// lib/pages/user/code/user_code.dart
 import 'package:flutter/material.dart';
-import 'package:itv/components/click_link.dart';
-import 'package:itv/global/global.dart';
-import 'package:itv/components/elButton/el_button.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:get/get.dart';
-class UserCode extends StatelessWidget {
+import 'package:itv/components/click_link.dart';
+import 'package:itv/components/elButton/el_button.dart';
+import 'package:itv/pages/user/code/user_code_controller.dart';
+
+class UserCode extends GetView<UserCodeController> {
   const UserCode({super.key});
-
-  Future<void> changeToUser(BuildContext context) async {
-   final res = await showCupertinoDialog(
-      context: context,
-      builder: (context) {
-        return CupertinoAlertDialog(
-          title: Text('操作确认'),
-          content: Text('是否确认切换用户'),
-          actions: <Widget>[
-            CupertinoDialogAction(
-              child: Text('取消', style: TextStyle(color: Colors.grey)),
-              isDefaultAction: true, // 通常用于表示默认或安全操作
-              onPressed: () {
-                Navigator.of(context).pop('cancel'); // 关闭弹框并返回结果
-              },
-            ),
-            CupertinoDialogAction(
-              child: Text('确认', style: TextStyle(color: Colors.blue)), // 重要操作常标红
-              isDestructiveAction: true, // 表示这是一个具有破坏性的操作
-              onPressed: () {
-                Navigator.of(context).pop('ok'); // 关闭弹框并返回结果
-              },
-            ),
-          ],
-        );
-      },
-    );
-    if (res == 'ok') {
-      _clearSavedAccount(context);
-    }
-
-  }
-
-
-  Future<void> _clearSavedAccount(BuildContext context) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('password');
-    await prefs.remove('rememberMe');
-    Global().updateParkCode('');
-    Global().updateOrgId('');
-    Get.offAllNamed("/login");
-
-  }
 
   @override
   Widget build(BuildContext context) {
+    final UserCodeController controller = Get.put(UserCodeController());
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          '帐户',
-          style: TextStyle(color: Colors.white, fontSize: 16),
+        title: Text(
+          '帐户'.tr,
+          style: const TextStyle(color: Colors.white, fontSize: 16),
         ),
         backgroundColor: Colors.blue,
         elevation: 10,
         centerTitle: true,
       ),
-      body: Column(
+      body: GetBuilder<UserCodeController>(
+        builder: (controller) {
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Column(
+                children: [
+                  _buildUserInfoCard(controller),
+                  const Divider(height: 1, thickness: 1),
+
+                  // ========== 切换用户 ==========
+                  // ✅ 不使用 null，使用空函数或条件判断
+                  ClickLink(
+                    title: '切换用户'.tr,
+                    fontSize: 16,
+                    backgroundColor: Colors.white,
+                    padding: const EdgeInsets.fromLTRB(0, 12, 16, 12),
+                    leftIcon: const Icon(Icons.swap_horiz, color: Colors.blue),
+                    onTap: controller.isLoading.value
+                        ? () {}  // ✅ 空函数代替 null
+                        : () => controller.showChangeUserDialogSync(context),
+                  ),
+
+                  const Divider(height: 1, thickness: 1),
+
+                  // ========== 清除缓存 ==========
+                  ClickLink(
+                    title: '清除缓存'.tr,
+                    fontSize: 16,
+                    backgroundColor: Colors.white,
+                    padding: const EdgeInsets.fromLTRB(0, 12, 16, 12),
+                    leftIcon: const Icon(
+                      Icons.cleaning_services,
+                      color: Colors.orange,
+                    ),
+                    onTap: controller.isLoading.value
+                        ? () {}  // ✅ 空函数代替 null
+                        : controller.clearCacheSync,
+                  ),
+
+                  const Divider(height: 1, thickness: 1),
+
+                  // 版本信息
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    alignment: Alignment.center,
+                    child: Text(
+                      '版本: ${controller.appVersion}'.tr,
+                      style: const TextStyle(color: Colors.grey, fontSize: 12),
+                    ),
+                  ),
+
+                  const Expanded(child: SizedBox()),
+
+                  // ========== 退出登录按钮 ==========
+                  FractionallySizedBox(
+                    widthFactor: 0.8,
+                    child: ElButton(
+                      text: controller.isLoggingOut.value
+                          ? '退出中...'.tr
+                          : '退出登录'.tr,
+                      backgroundColor: Colors.red,
+                      onPressed: (controller.isLoading.value ||
+                              controller.isLoggingOut.value)
+                          ? () {}  // ✅ 空函数代替 null
+                          : () => controller.logoutSync(context),
+                    ),
+                  ),
+                  const SizedBox(height: 80),
+                ],
+              ),
+
+              // 加载遮罩
+              if (controller.isLoading.value || controller.isLoggingOut.value)
+                Container(
+                  color: Colors.black.withOpacity(0.3),
+                  child: Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const CircularProgressIndicator(
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          controller.isLoggingOut.value
+                              ? '正在退出...'.tr
+                              : '处理中...'.tr,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildUserInfoCard(UserCodeController controller) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      color: Colors.white,
+      child: Row(
         children: [
-          ClickLink(
-            title: '切换用户',
-            fontSize: 16,
-            backgroundColor: Colors.white,
-            padding: const EdgeInsets.fromLTRB(0, 12, 16, 12),
-            leftIcon: Text(''),
-            onTap: () {
-              changeToUser(context);
-            },
+          const CircleAvatar(
+            radius: 30,
+            backgroundColor: Colors.blue,
+            child: Icon(Icons.person, color: Colors.white, size: 35),
           ),
-          Expanded(child: Container()),
-          FractionallySizedBox(
-            widthFactor: 0.8, // 80% 的父容器宽度
-            child: ElButton(
-              text: '退出登录',
-              backgroundColor: Colors.red,
-              onPressed: () {
-                _clearSavedAccount(context);
-              },
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  controller.userName.value.isNotEmpty
+                      ? controller.userName.value
+                      : '用户'.tr,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  controller.userCode.value.isNotEmpty
+                      ? '账号: ${controller.userCode.value}'.tr
+                      : '',
+                  style: const TextStyle(color: Colors.grey, fontSize: 14),
+                ),
+              ],
             ),
           ),
-          SizedBox(height: 80),
+          const Icon(Icons.check_circle, color: Colors.green),
         ],
       ),
     );
