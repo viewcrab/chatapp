@@ -2,6 +2,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:itv/api/user.api.dart';
+import 'package:itv/controllers/auth_controller.dart';
 import 'package:itv/service/web_socket_service.dart';
 
 /// 用户列表项（合并了在线状态）
@@ -80,15 +81,21 @@ class MessageUserController extends GetxController {
     isLoading.value = true;
     try {
       final res = await UserApi.getUsers(page: 1, pageSize: 1000);
-      if (res['code'] == 200 && res['list'] != null) {
-        allUsers.value = (res['list'] as List)
+      // 后端 WrapResponseInterceptor 会把响应统一包装成 { code, message, data }
+      // 真正的业务数据在 res['data'] 里，其中 data.list 才是用户列表
+      final data = res['data'];
+      final list = data is Map ? data['list'] : null;
+      if (res['code'] == 200 && list != null) {
+        allUsers.value = (list as List)
             .map((item) => UserItem.fromJson(item as Map<String, dynamic>))
             .toList();
         _updateOnlineStatus();
+      } else {
+        debugPrint('获取用户列表返回异常: $res');
       }
     } catch (e) {
       debugPrint('获取用户列表失败: $e');
-      Get.snackbar('提示', '获取用户列表失败');
+      Get.snackbar('提示', '获取用户列表失败: $e');
     } finally {
       isLoading.value = false;
     }
@@ -96,13 +103,24 @@ class MessageUserController extends GetxController {
 
   /// 根据当前 WebSocket 在线用户列表更新用户在线状态并重新排序
   void _updateOnlineStatus() {
+    // 当前登录用户（用于排除自己，不在列表中显示）
+    final currentUser = Get.find<AuthController>().userInfo;
+    final currentId = currentUser?.id ?? '';
+    final currentUserCode = currentUser?.userCode ?? '';
+
     // 收集所有在线用户 ID
     final onlineIds = webSocketService.onLineUserList
         .map((u) => u.id)
         .toSet();
 
-    // 合并在线状态
-    final List<UserItem> users = allUsers.map((user) {
+    // 合并在线状态，并排除当前登录用户自己（id / userCode 任一匹配即排除）
+    final List<UserItem> users = allUsers.where((user) {
+      if (currentId.isNotEmpty && user.id == currentId) return false;
+      if (currentUserCode.isNotEmpty && user.userCode == currentUserCode) {
+        return false;
+      }
+      return true;
+    }).map((user) {
       return user.copyWith(isOnline: onlineIds.contains(user.id));
     }).toList();
 
