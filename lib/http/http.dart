@@ -6,11 +6,13 @@ import 'package:flutter/foundation.dart';
 import 'package:itv/config/config.dart';
 import 'package:itv/global/global.dart';
 import 'package:itv/utils/toast_utils.dart';
+import 'package:get_storage/get_storage.dart';
 class HttpUtil {
   static final HttpUtil _instance = HttpUtil._internal();
   factory HttpUtil() => _instance;
   late Dio dio;
-
+  final box = GetStorage();
+   static const String USER_KEY = 'user_data';
   // 基础配置
   static const int connectTimeout = 15000; // 15秒
   static const int receiveTimeout = 15000; // 15秒
@@ -59,12 +61,13 @@ class HttpUtil {
   Interceptor get _tokenInterceptor => InterceptorsWrapper(
     onRequest: (RequestOptions options, RequestInterceptorHandler handler) {
       // 请求前统一添加头部
+      final userData = box.read(USER_KEY);
       options.headers['Authorization'] = 'Bearer your_token_here';
       options.headers['Platform'] = 'Flutter';
       options.headers['App-Version'] = '1.0.0';
-      if (Global().token.isNotEmpty) {
-        options.headers['AccessToken'] = Global().token;
-      }
+      print('userData: $userData');
+      print(userData);
+      options.headers['x-access-token'] = userData['token'];
       if (kDebugMode) {
         print('sendUrl:${options.uri}');
         print('sendData:${options.data}');

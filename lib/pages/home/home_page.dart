@@ -4,9 +4,8 @@ import 'package:get/get.dart';
 import 'home_controller.dart';
 import './components/tab.dart';
 import './components/my_app_view.dart';  // 导入 MyAppView
-import './components/my_view.dart';  
+import './components/my_view.dart';
 import './components/tab_message.dart';
-import 'components/my_view.dart';
 
 class HomePage extends GetView<HomeController> {
   const HomePage({super.key});
@@ -30,12 +29,8 @@ class HomePage extends GetView<HomeController> {
                       ? const NeverScrollableScrollPhysics()
                       : null,
                   children: [
-                    // Tab 1: 消息
-                    TabMessage(
-                      items: controller.messages.toList(),
-                      version: controller.messageVersion.value,
-                      refresh: controller.getMessage,
-                    ),
+                    // Tab 1: 消息 - 用户列表（在线用户优先）
+                    const TabMessage(),
 
                     // Tab 2: MyApp - 使用 ValueKey 方式
                     MyAppView(
