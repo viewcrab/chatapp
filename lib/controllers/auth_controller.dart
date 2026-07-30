@@ -44,6 +44,7 @@ class AuthController extends GetxController {
     String? nickName,
     String? name,
     String? avatar,
+    String? id,
   }) {
     if (user.value != null) {
       user.value = user.value!.copyWith(
@@ -54,6 +55,7 @@ class AuthController extends GetxController {
         nickName: nickName,
         name: name,
         avatar: avatar,
+        id: id,
       );
       // 更新存储
       box.write(USER_KEY, user.value!.toJson());
@@ -93,4 +95,8 @@ class AuthController extends GetxController {
   String? get nickName => user.value?.nickName;
 
   String? get name => user.value?.name;
+
+  String? get avatar => user.value?.avatar;
+
+  String? get id => user.value?.id;
 }

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:get/get.dart';
+import 'package:itv/controllers/auth_controller.dart';
 import 'package:socket_io_client/socket_io_client.dart' as IO;
 
 class UserDetailItem {
@@ -30,6 +31,7 @@ class WebSocketService extends GetxService {
   final Rx<UserDetailItem?> userInfo = Rx<UserDetailItem?>(null);
   final RxList<UserDetailItem> onLineUserList = <UserDetailItem>[].obs;
   final List<Function(dynamic)> _messageListeners = [];
+  final authController = Get.find<AuthController>();
   bool _connecting = false;
   String _token = '';
 
@@ -68,6 +70,15 @@ class WebSocketService extends GetxService {
         _connecting = false;
         _reconnectAttempts = 0;
         _setUserInfo();
+        print('=======================222222=========');
+        sendUserInfo(
+          UserDetailItem(
+            id: authController.userInfo?.id ?? '',
+            name: authController.nickName ?? '',
+            avatar: authController.avatar,
+          ),
+          authController.token ?? '',
+        );
       });
 
       _socket!.onDisconnect((_) {
@@ -99,6 +110,7 @@ class WebSocketService extends GetxService {
 
       // 监听在线用户列表更新
       _socket!.on('onlineUsers', (data) {
+        print('================================');
         if (data == null || data['users'] == null || !(data['users'] is List)) {
           return;
         }

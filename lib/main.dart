@@ -78,8 +78,8 @@ class MyApp extends StatelessWidget {
       initialRoute: '/',
       navigatorObservers: [routeObserver],
       initialBinding: BindingsBuilder(() {
-        Get.put<WebSocketService>(WebSocketService(), permanent: true);
         Get.put(AuthController(), permanent: true);
+        Get.put<WebSocketService>(WebSocketService(), permanent: true);
       }),
       defaultTransition: Transition.rightToLeft,
       routingCallback: handleRouting,

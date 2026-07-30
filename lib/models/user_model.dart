@@ -6,6 +6,7 @@ class UserModel {
   String? nickName;
   String? name;
   String? avatar;
+  String? id;
 
   UserModel({
     this.refreshToken,
@@ -15,6 +16,7 @@ class UserModel {
     this.nickName,
     this.name,
     this.avatar,
+    this.id,
   });
 
   // 从 JSON 创建
@@ -30,6 +32,7 @@ class UserModel {
     );
   }
 
+
   // 转为 JSON
   Map<String, dynamic> toJson() {
     return {
@@ -40,6 +43,7 @@ class UserModel {
       'nickName': nickName,
       'name': name,
       'avatar': avatar,
+      'id': id,
     };
   }
 
@@ -52,6 +56,7 @@ class UserModel {
     String? nickName,
     String? name,
     String? avatar,
+    String? id,
   }) {
     return UserModel(
       refreshToken: refreshToken ?? this.refreshToken,
