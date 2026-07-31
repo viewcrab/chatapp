@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart' show ScrollController, WidgetsBinding, Curves;
 import 'package:get/get.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -51,7 +52,7 @@ class ChatController extends GetxController {
   // ==================== 依赖 ====================
   final WebSocketService webSocketService = Get.find<WebSocketService>();
   final AuthController authController = Get.find<AuthController>();
-
+  final time = (DateTime.now().millisecondsSinceEpoch ~/ 1000).toInt();
   // ==================== 对话对方信息（从路由 arguments 传入） ====================
   late final String peerUserId;
   late final String peerUserName;
@@ -66,12 +67,23 @@ class ChatController extends GetxController {
   final RxList<ChatMessage> messages = <ChatMessage>[].obs;
   final RxBool isLoadingHistory = false.obs;
   final RxBool hasMoreHistory = true.obs;
+  final RxBool loadError = false.obs; // 加载失败，UI 显示重试按钮
   final RxInt page = 1.obs;
   final RxInt pageSize = 30.obs;
+  // 加载更多前的消息数，供 UI 保持滚动位置（不跳到底部）
+  final RxInt previousMessageCount = 0.obs;
+
+  // 是否需要滚动到底部（首屏加载、发送消息、收到对方消息时触发）
+  final RxBool shouldScrollToBottom = true.obs;
+  // 加载更多历史后需要保持的位置（加载前最后一条消息的 index）
+  final RxInt scrollAnchorIndex = (-1).obs;
 
   // 最早一条消息的时间（分页加载的依据）
-  final RxnInt _oldestTime = RxnInt();
-  int? get oldestTime => _oldestTime.value;
+  final int _oldestTime =DateTime.now().millisecondsSinceEpoch ~/ 1000;
+
+  // 历史记录重试参数
+  static const int _maxRetryCount = 3;
+  static const Duration _retryDelay = Duration(seconds: 2);
 
   // 录音相关
   final RxBool isRecording = false.obs;
@@ -88,12 +100,26 @@ class ChatController extends GetxController {
   DateTime? _recordStartTime;
   String? _currentRecordPath;
   Function()? _wsListenerUnsub;
+  Worker? _scrollWorker; // ever 订阅，需要在 onClose 中 dispose
+
+  // 滚动控制器（供 UI 层 ListView 使用）
+  late final ScrollController scrollController;
+  // 加载更多前记录的滚动位置（参考 PC 端 useLayoutEffect 的保持位置逻辑）
+  // 公式：newOffset = newMaxScrollExtent - oldMaxScrollExtent + oldOffset
+  double? _oldMaxScrollExtent;
+  double? _oldScrollOffset;
+  // 标记 controller 是否已初始化完成，防止 build 重建时的竞争
+  bool _isInitialized = false;
 
   // ==================== 生命周期 ====================
 
   @override
   void onInit() {
     super.onInit();
+
+    // 防止 build 重建时重复初始化（Get.put 在 build 中会触发多次 onInit）
+    if (_isInitialized) return;
+    _isInitialized = true;
 
     // 从路由 arguments 读取对方信息
     final args = Get.arguments as Map<String, dynamic>? ?? {};
@@ -103,18 +129,44 @@ class ChatController extends GetxController {
 
     debugPrint('[Chat] 与 $peerUserName 建立对话 userCode=$peerUserCode');
 
+    // 初始化滚动控制器
+    scrollController = ScrollController();
+
+    // 监听 shouldScrollToBottom：为 true 时在下一帧滚动到底部
+    _scrollWorker = ever(shouldScrollToBottom, (bool need) {
+      if (!need) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        // 检查 controller 是否已关闭，防止 LateInitializationError
+        if (!_isInitialized) return;
+        if (scrollController.hasClients) {
+          scrollController.animateTo(
+            scrollController.position.maxScrollExtent,
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOut,
+          );
+        }
+        shouldScrollToBottom.value = false;
+      });
+    });
+
     _bindWebSocketListener();
     _loadHistoryIfNeeded();
   }
 
   @override
   void onClose() {
-    // 取消 WebSocket 消息监听，避免离开页面后还在接收/处理消息
+    _isInitialized = false;
+    // 取消 ever 订阅
+    _scrollWorker?.dispose();
+    _scrollWorker = null;
+    // 取消 WebSocket 消息监听
     _wsListenerUnsub?.call();
     _wsListenerUnsub = null;
     _wsMessageSub?.cancel();
     _recordTimer?.cancel();
     _recordTimer = null;
+    // 释放滚动控制器
+    scrollController.dispose();
     super.onClose();
   }
 
@@ -219,39 +271,73 @@ class ChatController extends GetxController {
     );
 
     _appendMessage(msg);
+    // 收到对方消息后滚动到底部
+    if (!isSelf) {
+      shouldScrollToBottom.value = true;
+    }
   }
 
   // ==================== 历史记录 ====================
 
+  /// 带重试的历史记录拉取（参考 PC 端 fetchChatHistoryWithRetry）
+  Future<Map<String, dynamic>?> _fetchChatHistoryWithRetry({
+    required int retryCount,
+  }) async {
+    try {
+      print('$myUserId $peerUserId');
+      return await webSocketService.getChatHistory(
+        myUserId,
+        peerUserId,
+        limit: pageSize.value,
+        beforeTime: _oldestTime,
+        page: page.value,
+      );
+    } catch (e) {
+      debugPrint('[Chat] 获取历史记录失败(第${retryCount + 1}次): $e');
+      if (retryCount < _maxRetryCount) {
+        debugPrint('[Chat] ${retryCount + 1}秒后重试...');
+        await Future.delayed(_retryDelay);
+        return _fetchChatHistoryWithRetry(retryCount: retryCount + 1);
+      }
+      rethrow;
+    }
+  }
+
   /// 首屏加载历史记录
   Future<void> _loadHistoryIfNeeded() async {
     if (messages.isNotEmpty) return;
-    
     if (peerUserId.isEmpty || myUserId.isEmpty) {
       debugPrint('[Chat] userId 缺失，跳过拉取历史');
       return;
     }
-    
     await loadHistory();
   }
 
-  /// 拉取聊天历史记录（向上滚动到顶时再调用下一页）
+  /// 拉取聊天历史记录
+  /// - 首屏加载后自动滚动到底部
+  /// - 加载更多历史后设置 scrollAnchorIndex，供 UI 保持滚动位置（不跳到底部）
   Future<void> loadHistory() async {
     if (isLoadingHistory.value) return;
     if (!hasMoreHistory.value && page.value > 1) return;
-   
-    isLoadingHistory.value = true;
-     print('===================================++++++++hoistory================================');
-    print(peerUserId);
-    try {
-      final res = await webSocketService.getChatHistory(
-        myUserId,
-        peerUserId,
-        limit: pageSize.value,
-        beforeTime: _oldestTime.value,
-        page: page.value,
-      );
 
+    final bool isFirstPage = page.value == 1;
+    // 加载更多前记录当前消息数，用于计算锚点位置
+    final int prevCount = messages.length;
+    previousMessageCount.value = prevCount;
+
+    // 加载更多前记录滚动位置（参考 PC 端 useLayoutEffect）
+    // 公式：newOffset = newMax - oldMax + oldOffset
+    if (!isFirstPage && scrollController.hasClients) {
+      _oldMaxScrollExtent = scrollController.position.maxScrollExtent;
+      _oldScrollOffset = scrollController.offset;
+    }
+
+    isLoadingHistory.value = true;
+    loadError.value = false;
+
+    try {
+      final res = await _fetchChatHistoryWithRetry(retryCount: 0);
+      print(res);
       if (res == null) {
         hasMoreHistory.value = false;
         return;
@@ -262,6 +348,8 @@ class ChatController extends GetxController {
 
       if (listRaw == null || listRaw is! List || listRaw.isEmpty) {
         hasMoreHistory.value = false;
+        // 首屏没有历史记录也要解除加载状态
+        if (isFirstPage) shouldScrollToBottom.value = false;
         return;
       }
 
@@ -296,16 +384,38 @@ class ChatController extends GetxController {
 
       // 新拉取的"旧消息"追加到头部
       messages.insertAll(0, newMsgs);
-      if (newMsgs.isNotEmpty) {
-        _oldestTime.value = newMsgs.first.timestamp;
+
+      // 加载更多后保持滚动位置（参考 PC 端 useLayoutEffect 的保持位置逻辑）
+      // 公式：newOffset = newMaxScrollExtent - oldMaxScrollExtent + oldOffset
+      if (!isFirstPage &&
+          _oldMaxScrollExtent != null &&
+          _oldScrollOffset != null &&
+          scrollController.hasClients) {
+        final oldMax = _oldMaxScrollExtent!;
+        final oldOffset = _oldScrollOffset!;
+        _oldMaxScrollExtent = null;
+        _oldScrollOffset = null;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!_isInitialized || !scrollController.hasClients) return;
+          final newMax = scrollController.position.maxScrollExtent;
+          // 保持视觉位置：滚动到 加载前位置 + 新增内容高度
+          scrollController.jumpTo(newMax - oldMax + oldOffset);
+        });
       }
 
       if (newMsgs.length < pageSize.value) {
         hasMoreHistory.value = false;
       }
+
+      // 首屏加载成功后滚动到底部
+      if (isFirstPage) {
+        shouldScrollToBottom.value = true;
+      }
+
       page.value += 1;
     } catch (e) {
       debugPrint('[Chat] 拉取历史记录失败: $e');
+      loadError.value = true;
     } finally {
       isLoadingHistory.value = false;
     }
@@ -333,6 +443,8 @@ class ChatController extends GetxController {
       sending: true,
     );
     _appendMessage(msg);
+    // 发送消息后滚动到底部
+    shouldScrollToBottom.value = true;
 
     try {
       // receiver 用对方用户 id

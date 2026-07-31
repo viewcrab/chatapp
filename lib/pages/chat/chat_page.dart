@@ -41,19 +41,23 @@ class ChatPage extends GetView<ChatController> {
       final list = controller.messages;
       return NotificationListener<ScrollNotification>(
         onNotification: (notification) {
-          // 向上滚动到顶时加载更多历史消息
-          if (notification is ScrollEndNotification &&
-              notification.metrics.extentBefore == 0 &&
-              !controller.isLoadingHistory.value &&
-              controller.hasMoreHistory.value) {
-            controller.loadHistory();
+          // 参考PC端：scrollTop < 50 触发加载（不必完全滚到顶，体验更流畅）
+          if (notification is ScrollUpdateNotification ||
+              notification is OverscrollNotification) {
+            final metrics = notification.metrics;
+            if (metrics.extentBefore < 50 &&
+                !controller.isLoadingHistory.value &&
+                controller.hasMoreHistory.value) {
+              controller.loadHistory();
+            }
           }
           return false;
         },
         child: list.isEmpty
             ? _buildEmpty()
             : ListView.builder(
-                // 新消息在底部，倒序渲染不直观，这里用正序：index 0 最早
+                // 绑定 controller 管理的 ScrollController
+                controller: controller.scrollController,
                 reverse: false,
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 itemCount: list.length + 1,
@@ -72,15 +76,54 @@ class ChatPage extends GetView<ChatController> {
 
   Widget _buildEmpty() {
     return Center(
-      child: Obx(() => controller.isLoadingHistory.value
-          ? const CircularProgressIndicator()
-          : const Text('暂无消息，发送一条吧',
-              style: TextStyle(color: Colors.grey))),
+      child: Obx(() {
+        // 加载失败：显示重试按钮
+        if (controller.loadError.value) {
+          return Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.cloud_off, color: Colors.grey, size: 40),
+              const SizedBox(height: 8),
+              const Text('加载失败', style: TextStyle(color: Colors.grey)),
+              const SizedBox(height: 8),
+              ElevatedButton(
+                onPressed: () => controller.loadHistory(),
+                child: const Text('重试'),
+              ),
+            ],
+          );
+        }
+        if (controller.isLoadingHistory.value) {
+          return const CircularProgressIndicator();
+        }
+        return const Text('暂无消息，发送一条吧',
+            style: TextStyle(color: Colors.grey));
+      }),
     );
   }
 
   Widget _buildLoadingHeader() {
     return Obx(() {
+      // 加载失败：顶部显示重试
+      if (controller.loadError.value) {
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Center(
+            child: GestureDetector(
+              onTap: () => controller.loadHistory(),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: const [
+                  Icon(Icons.refresh, color: Colors.blue, size: 14),
+                  SizedBox(width: 4),
+                  Text('加载失败，点击重试',
+                      style: TextStyle(color: Colors.blue, fontSize: 12)),
+                ],
+              ),
+            ),
+          ),
+        );
+      }
       if (!controller.isLoadingHistory.value) return const SizedBox.shrink();
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 8),
