@@ -6,19 +6,32 @@ import 'package:socket_io_client/socket_io_client.dart' as IO;
 
 class UserDetailItem {
   String id;
+  String userCode;
   String name;
   String? avatar;
   // 根据实际需求添加其他字段
 
-  UserDetailItem({required this.id, required this.name, this.avatar});
+  UserDetailItem({
+    required this.id,
+    required this.userCode,
+    required this.name,
+    this.avatar,
+  });
 
-  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'avatar': avatar};
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'userCode': userCode,
+        'name': name,
+        'avatar': avatar,
+      };
 
   factory UserDetailItem.fromJson(Map<String, dynamic> json) => UserDetailItem(
-    id: json['id'] ?? '',
-    name: json['name'] ?? '',
-    avatar: json['avatar'],
-  );
+        id: (json['id'] ?? json['userId'] ?? '').toString(),
+        userCode: (json['userCode'] ?? '').toString(),
+        name: (json['name'] ?? json['nickName'] ?? json['nickname'] ?? '')
+            .toString(),
+        avatar: json['avatar']?.toString(),
+      );
 }
 
 class WebSocketService extends GetxService {
@@ -73,8 +86,15 @@ class WebSocketService extends GetxService {
         print('=======================222222=========');
         sendUserInfo(
           UserDetailItem(
-            id: authController.userInfo?.id ?? '',
-            name: authController.nickName ?? '',
+            id: authController.userInfo?.id ??
+                authController.id ??
+                authController.userInfo?.userCode ??
+                '',
+            userCode: authController.userInfo?.userCode ?? '',
+            name: authController.name ??
+                authController.nickName ??
+                authController.userInfo?.userCode ??
+                '',
             avatar: authController.avatar,
           ),
           authController.token ?? '',
@@ -197,13 +217,32 @@ class WebSocketService extends GetxService {
     }
   }
 
-  // 发送聊天消息
-  void sendChatMessage(String content, String receiver, String receiverName) {
+  // 发送聊天消息（支持文本/语音等）
+  // sender/receiver 统一使用用户 id（与后端约定一致）
+  // sender/senderName 由后端从 socket->userInfo 取，这里带上作为兜底
+  void sendChatMessage(
+    String content,
+    String receiver,
+    String receiverName, {
+    String messageType = 'text',
+    int? duration,
+    String? audioUrl,
+  }) {
+    final me = userInfo.value;
     send('message', {
       'type': 'CHAT_MESSAGE',
       'content': content,
       'receiver': receiver,
       'receiverName': receiverName,
+      'sender': me?.id ?? authController.userInfo?.id ?? '',
+      'senderName': me?.name ??
+          authController.name ??
+          authController.nickName ??
+          authController.userInfo?.userCode ??
+          '',
+      'messageType': messageType,
+      if (duration != null) 'duration': duration,
+      if (audioUrl != null) 'audioUrl': audioUrl,
     });
   }
 

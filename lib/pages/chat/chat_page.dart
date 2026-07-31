@@ -1,0 +1,337 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'chat_controller.dart';
+
+/// 聊天页面
+class ChatPage extends GetView<ChatController> {
+  const ChatPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    Get.put(ChatController());
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          controller.peerUserName,
+          style: const TextStyle(color: Colors.white, fontSize: 18),
+        ),
+        backgroundColor: Colors.blue,
+        elevation: 4,
+        centerTitle: true,
+        leading: IconButton(
+          onPressed: () => Get.back(),
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+        ),
+      ),
+      body: Column(
+        children: [
+          // 消息列表
+          Expanded(child: _buildMessageList()),
+          // 输入栏
+          _buildInputBar(context),
+        ],
+      ),
+    );
+  }
+
+  // ==================== 消息列表 ====================
+
+  Widget _buildMessageList() {
+    return Obx(() {
+      final list = controller.messages;
+      return NotificationListener<ScrollNotification>(
+        onNotification: (notification) {
+          // 向上滚动到顶时加载更多历史消息
+          if (notification is ScrollEndNotification &&
+              notification.metrics.extentBefore == 0 &&
+              !controller.isLoadingHistory.value &&
+              controller.hasMoreHistory.value) {
+            controller.loadHistory();
+          }
+          return false;
+        },
+        child: list.isEmpty
+            ? _buildEmpty()
+            : ListView.builder(
+                // 新消息在底部，倒序渲染不直观，这里用正序：index 0 最早
+                reverse: false,
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                itemCount: list.length + 1,
+                itemBuilder: (ctx, idx) {
+                  // 第一个位置放"加载历史"的指示器
+                  if (idx == 0) {
+                    return _buildLoadingHeader();
+                  }
+                  final msg = list[idx - 1];
+                  return _buildMessageBubble(msg);
+                },
+              ),
+      );
+    });
+  }
+
+  Widget _buildEmpty() {
+    return Center(
+      child: Obx(() => controller.isLoadingHistory.value
+          ? const CircularProgressIndicator()
+          : const Text('暂无消息，发送一条吧',
+              style: TextStyle(color: Colors.grey))),
+    );
+  }
+
+  Widget _buildLoadingHeader() {
+    return Obx(() {
+      if (!controller.isLoadingHistory.value) return const SizedBox.shrink();
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 8),
+        child: Center(child: Text('加载中...', style: TextStyle(color: Colors.grey))),
+      );
+    });
+  }
+
+  // ==================== 单条消息气泡 ====================
+
+  Widget _buildMessageBubble(ChatMessage msg) {
+    final isSelf = msg.isSelf;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment:
+            isSelf ? MainAxisAlignment.end : MainAxisAlignment.start,
+        children: [
+          if (!isSelf) _buildAvatar(msg, left: true),
+          const SizedBox(width: 8),
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: Get.width * 0.7,
+              minWidth: 40,
+            ),
+            child: Column(
+              crossAxisAlignment:
+                  isSelf ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+              children: [
+                _buildBubbleContent(msg, isSelf),
+                _buildBubbleFooter(msg),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          if (isSelf) _buildAvatar(msg, left: false),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAvatar(ChatMessage msg, {required bool left}) {
+    final name = msg.senderName;
+    final ch = name.isEmpty ? '?' : name[0];
+    return CircleAvatar(
+      radius: 18,
+      backgroundColor: left ? Colors.blue.shade100 : Colors.orange.shade100,
+      child: Text(ch,
+          style: TextStyle(
+              color: left ? Colors.blue : Colors.orange, fontSize: 16)),
+    );
+  }
+
+  Widget _buildBubbleContent(ChatMessage msg, bool isSelf) {
+    final bg = isSelf ? Colors.blue : Colors.white;
+    final fg = isSelf ? Colors.white : Colors.black87;
+    final box = BoxDecoration(
+      color: bg,
+      borderRadius: BorderRadius.circular(10),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withOpacity(0.05),
+          blurRadius: 3,
+          offset: const Offset(0, 1),
+        ),
+      ],
+    );
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: box,
+      child: msg.type == ChatMessageType.audio
+          ? _buildAudioBubble(msg, isSelf, fg)
+          : Text(msg.content, style: TextStyle(color: fg, fontSize: 15)),
+    );
+  }
+
+  Widget _buildAudioBubble(ChatMessage msg, bool isSelf, Color fg) {
+    final playing = controller.playingId == msg.id;
+    final dur = (msg.duration ?? 1).clamp(1, 60);
+    final width = 60.0 + (dur * 2.0).clamp(0, 120);
+
+    return InkWell(
+      onTap: () => controller.togglePlay(msg),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            playing ? Icons.pause : Icons.play_arrow,
+            color: fg,
+            size: 20,
+          ),
+          const SizedBox(width: 4),
+          // 宽度示意条
+          Container(
+            width: width,
+            height: 3,
+            decoration: BoxDecoration(
+              color: fg.withOpacity(0.3),
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text('${dur}"', style: TextStyle(color: fg, fontSize: 12)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBubbleFooter(ChatMessage msg) {
+    final items = <Widget>[];
+    if (msg.sending) {
+      items.add(const SizedBox(
+          width: 10,
+          height: 10,
+          child: CircularProgressIndicator(strokeWidth: 1.5)));
+      items.add(const SizedBox(width: 4));
+      items.add(const Text('发送中', style: TextStyle(color: Colors.grey, fontSize: 11)));
+    } else if (msg.error != null) {
+      items.add(const Icon(Icons.error_outline, color: Colors.red, size: 12));
+      items.add(const SizedBox(width: 4));
+      items.add(Expanded(
+          child: Text('发送失败: ${msg.error}',
+              style: const TextStyle(color: Colors.red, fontSize: 11))));
+    }
+    items.add(const SizedBox(width: 4));
+    items.add(Text(_formatTime(msg.timestamp),
+        style: const TextStyle(color: Colors.grey, fontSize: 11)));
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: items,
+      ),
+    );
+  }
+
+  // ==================== 输入栏 ====================
+
+  Widget _buildInputBar(BuildContext context) {
+    final textCtrl = TextEditingController();
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border(
+            top: BorderSide(color: Colors.grey.shade200)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            // 录音按钮（长按录音）
+            GestureDetector(
+              onLongPressStart: (_) => controller.startRecording(),
+              onLongPressEnd: (_) => controller.stopRecordingAndSend(),
+              onLongPressCancel: () => controller.cancelRecording(),
+              child: Container(
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade100,
+                  shape: BoxShape.circle,
+                ),
+                child: Obx(() => controller.isRecording.value
+                    ? Text('${controller.recordingDuration.value}"',
+                        style: const TextStyle(
+                            color: Colors.red, fontSize: 11))
+                    : const Icon(Icons.mic, color: Colors.blue, size: 20)),
+              ),
+            ),
+            const SizedBox(width: 8),
+            // 文本输入框
+            Expanded(
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 40, maxHeight: 100),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade100,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: TextField(
+                  controller: textCtrl,
+                  maxLines: 4,
+                  minLines: 1,
+                  textInputAction: TextInputAction.send,
+                  onSubmitted: (val) {
+                    if (val.trim().isNotEmpty) {
+                      controller.sendText(val);
+                      textCtrl.clear();
+                    }
+                  },
+                  decoration: const InputDecoration(
+                    hintText: '请输入消息...',
+                    border: InputBorder.none,
+                    isDense: true,
+                    contentPadding: EdgeInsets.symmetric(vertical: 10),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            // 发送按钮
+            SizedBox(
+              height: 40,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.blue,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                ),
+                onPressed: () {
+                  final val = textCtrl.text;
+                  if (val.trim().isNotEmpty) {
+                    controller.sendText(val);
+                    textCtrl.clear();
+                  }
+                },
+                child: const Text('发送'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ==================== 时间格式化 ====================
+
+  String _formatTime(int timestamp) {
+    final dt = DateTime.fromMillisecondsSinceEpoch(timestamp * 1000);
+    final now = DateTime.now();
+    final sameDay = dt.year == now.year &&
+        dt.month == now.month &&
+        dt.day == now.day;
+    final hh = dt.hour.toString().padLeft(2, '0');
+    final mm = dt.minute.toString().padLeft(2, '0');
+    if (sameDay) return '$hh:$mm';
+    final yesterday = now.subtract(const Duration(days: 1));
+    final isYesterday = dt.year == yesterday.year &&
+        dt.month == yesterday.month &&
+        dt.day == yesterday.day;
+    if (isYesterday) return '昨天 $hh:$mm';
+    return '${dt.month}/${dt.day} $hh:$mm';
+  }
+}

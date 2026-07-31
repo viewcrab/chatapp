@@ -17,6 +17,7 @@ import 'package:itv/pages/appshop/appshop_page.dart';
 import 'package:itv/pages/user/info/user_info.dart';
 import 'package:itv/pages/user/code/user_code.dart';
 import 'package:itv/pages/user/setting/user_setting.dart';
+import 'package:itv/pages/chat/chat_page.dart';
 import 'package:get/get.dart'; // 引入 GetX
 import 'package:itv/global/global.dart';
 import './watch_router.dart';
@@ -75,5 +76,11 @@ final RouteList = [
     name: '/scanner',
     page: () => const ScannerPage(),
     transition: Transition.zoom,
+  ),
+  // 聊天对话页面：arguments 需要传 { userId, userName, userCode }
+  GetPage(
+    name: '/chat',
+    page: () => const ChatPage(),
+    transition: Transition.rightToLeft,
   ),
 ];
