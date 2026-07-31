@@ -226,10 +226,12 @@ class ChatController extends GetxController {
   /// 首屏加载历史记录
   Future<void> _loadHistoryIfNeeded() async {
     if (messages.isNotEmpty) return;
+    
     if (peerUserId.isEmpty || myUserId.isEmpty) {
       debugPrint('[Chat] userId 缺失，跳过拉取历史');
       return;
     }
+    
     await loadHistory();
   }
 
@@ -237,8 +239,10 @@ class ChatController extends GetxController {
   Future<void> loadHistory() async {
     if (isLoadingHistory.value) return;
     if (!hasMoreHistory.value && page.value > 1) return;
-
+   
     isLoadingHistory.value = true;
+     print('===================================++++++++hoistory================================');
+    print(peerUserId);
     try {
       final res = await webSocketService.getChatHistory(
         myUserId,
