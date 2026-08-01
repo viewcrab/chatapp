@@ -3,20 +3,20 @@ import 'dart:math';
 import 'package:dio/dio.dart';
 import 'package:dio/browser.dart'; 
 import 'package:flutter/foundation.dart';
+import 'package:get/get.dart' hide Response;
 import 'package:itv/config/config.dart';
-import 'package:itv/global/global.dart';
+import 'package:itv/controllers/auth_controller.dart';
 import 'package:itv/utils/toast_utils.dart';
-import 'package:get_storage/get_storage.dart';
+import 'package:itv/controllers/auth_controller.dart';
 class HttpUtil {
   static final HttpUtil _instance = HttpUtil._internal();
   factory HttpUtil() => _instance;
   late Dio dio;
-  final box = GetStorage();
    static const String USER_KEY = 'user_data';
   // 基础配置
   static const int connectTimeout = 15000; // 15秒
   static const int receiveTimeout = 15000; // 15秒
-  
+  final AuthController authController = Get.find<AuthController>();
 
   // 防止同时刷新多次的锁
   bool _isRefreshing = false;
@@ -61,11 +61,13 @@ class HttpUtil {
   Interceptor get _tokenInterceptor => InterceptorsWrapper(
     onRequest: (RequestOptions options, RequestInterceptorHandler handler) {
       // 请求前统一添加头部
-      final userData = box.read(USER_KEY);
       options.headers['Authorization'] = 'Bearer your_token_here';
       options.headers['Platform'] = 'Flutter';
       options.headers['App-Version'] = '1.0.0';
-      options.headers['x-access-token'] = userData != null && userData['token'] != null ? userData['token'] ?? '' : ''; 
+      if (options.headers['x-access-token'] == null) {
+        options.headers['x-access-token'] = authController.token;
+      }
+      
       if (kDebugMode) {
         print('sendUrl:${options.uri}');
         print('sendData:${options.data}');
@@ -85,7 +87,7 @@ class HttpUtil {
         final options = error.requestOptions;
 
         // 如果刷新 Token 的接口本身都 401 了，说明 RefreshToken 也过期了
-        if (options.path.contains('/api/refresh/token')) {
+        if (options.path.contains('/api/user/login/token')) {
           _goToLoginPage();
           return handler.next(error);
         }
@@ -101,21 +103,24 @@ class HttpUtil {
           _isRefreshing = true;
 
           // 3. 调用刷新接口
-          final refreshToken = await _getLocalRefreshToken();
-          final response = await dio.post(
-            '/api/refresh/token',
-            data: {'refreshToken': refreshToken},
+          final response = await dio.get(
+            '/api/user/login/token',
+             options: Options(
+              // 注意：这个接口不应该带 Authorization header，否则会循环
+              headers: {
+                'Content-Type': 'application/json',
+                'x-access-token': authController.refreshToken,
+              },
+            ),
           );
-
           // 4. 保存新 Token
-          final newAccessToken = response.data['accessToken'];
-          await _saveLocalToken(newAccessToken);
+          final newAccessToken = response.data['data'];
+          authController.updateToken(newAccessToken);
 
           // 5. 刷新成功！重试所有队列中的请求
           _isRefreshing = false;
-
           // 重试当前失败的请求（使用新 Token）
-          final newOptions = options..headers['Authorization'] = 'Bearer $newAccessToken';
+          final newOptions = options..headers['x-access-token'] = newAccessToken;
           final retryResponse = await dio.request(
             newOptions.path,
             options: Options(
@@ -141,25 +146,11 @@ class HttpUtil {
     },
   );
 
-  // 模拟获取本地 RefreshToken
-  Future<String> _getLocalRefreshToken() async {
-    // 从本地存储获取 RefreshToken
-    // 例如：SharedPreferences 或 GetStorage
-    return 'your_refresh_token_here';
-  }
-
-  // 模拟保存 Token
-  Future<void> _saveLocalToken(String token) async {
-    // 保存 Token 到本地存储
-    // 例如：SharedPreferences 或 GetStorage
-    Global().token = token;
-  }
-
   // 跳转到登录页
   void _goToLoginPage() {
     // 实现跳转逻辑
-    // 例如：Get.offAllNamed('/login');
-    print('跳转到登录页');
+    authController.clearUser();
+    Get.offAllNamed('/login');
   }
 
   // GET 请求

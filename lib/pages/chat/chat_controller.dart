@@ -8,7 +8,6 @@ import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:itv/controllers/auth_controller.dart';
 import 'package:itv/service/web_socket_service.dart';
-
 /// 聊天消息类型
 enum ChatMessageType {
   text,  // 文本

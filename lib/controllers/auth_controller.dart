@@ -63,11 +63,10 @@ class AuthController extends GetxController {
   }
 
   // 更新 Token
-  void updateToken(String newToken, String newRefreshToken) {
+  void updateToken(String newToken) {
     if (user.value != null) {
       user.value = user.value!.copyWith(
-        token: newToken,
-        refreshToken: newRefreshToken,
+        token: newToken
       );
       box.write(USER_KEY, user.value!.toJson());
     }
