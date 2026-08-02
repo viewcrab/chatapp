@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'package:dio/dio.dart';
-import 'package:dio/browser.dart'; 
+import 'package:dio/browser.dart' if (dart.library.io) 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart' hide Response;
 import 'package:itv/config/config.dart';
@@ -38,8 +38,19 @@ class HttpUtil {
 
     dio = Dio(options);
 
-    if (kIsWeb) {
-      (dio.httpClientAdapter as BrowserHttpClientAdapter).withCredentials = true;
+     if (kIsWeb) {
+      try {
+        // 使用 dynamic 来避免类型检查问题
+        final adapter = dio.httpClientAdapter;
+        // 检查是否是 Web 适配器
+        if (adapter.toString().contains('BrowserHttpClientAdapter')) {
+          // 使用反射或 dynamic 调用
+          (adapter as dynamic).withCredentials = true;
+        }
+      } catch (e) {
+        // 忽略错误
+        print('Web adapter configuration error: $e');
+      }
     }
     // 添加自定义拦截器（这里添加 Token 刷新逻辑）
     dio.interceptors.add(_tokenInterceptor);

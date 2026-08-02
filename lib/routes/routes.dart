@@ -46,8 +46,8 @@ final RouteList = [
     page: () => AppshopPage(),
   ),
   GetPage(
-    name: '/webapp/:id',
-    page: () => Webapp(id: 1),
+    name: '/webapp',
+    page: () => const Webapp(),
   ),
   GetPage(name: '/browser', page: () => const BrowserPage()),
   GetPage(name: '/wechat', page: () => const WeChat()),

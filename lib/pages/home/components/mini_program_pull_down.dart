@@ -307,40 +307,20 @@ class _MiniProgramPullDownState extends State<MiniProgramPullDown>
     );
   }
 
-  /// 复用 MyAppController 的小程序数据，平铺成单一列表展示
+  /// 复用 MyAppController 的常用应用数据，平铺成单一列表展示
   Widget _buildMiniProgramGrid() {
     // initState 中已懒注册，这里直接 find（首次访问时才实例化、拉取数据）
     final MyAppController controller = Get.find<MyAppController>();
 
     return Obx(() {
-      if (controller.isLoading.value && controller.items.isEmpty) {
-        return const Center(
-          child: Padding(
-            padding: EdgeInsets.all(24),
-            child: SizedBox(
-              width: 24,
-              height: 24,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
-          ),
-        );
-      }
+      final favorites = controller.favorites;
 
-      // 收集所有小程序（保持 MyAppView 的数据来源一致）
-      final List<Map<String, dynamic>> allApps = [];
-      for (final group in controller.items) {
-        final children = group['CHILDREN'] as List? ?? const [];
-        for (final child in children) {
-          allApps.add(child as Map<String, dynamic>);
-        }
-      }
-
-      if (allApps.isEmpty) {
+      if (favorites.isEmpty) {
         return const Center(
           child: Padding(
             padding: EdgeInsets.all(24),
             child: Text(
-              '暂无小程序',
+              '暂无常用小程序',
               style: TextStyle(color: Colors.grey, fontSize: 13),
             ),
           ),
@@ -356,16 +336,22 @@ class _MiniProgramPullDownState extends State<MiniProgramPullDown>
           crossAxisSpacing: 4,
           childAspectRatio: 0.82,
         ),
-        itemCount: allApps.length,
+        itemCount: favorites.length,
         itemBuilder: (context, index) {
-          final app = allApps[index];
+          final fav = favorites[index];
+          final appId = fav['app_id']?.toString() ?? '';
+          final appName = fav['app_name']?.toString() ?? '';
+          final iconUrl = controller.iconUrl(fav['icon_file_id']?.toString());
           return GestureDetector(
             onTap: () {
               _close();
-              final id = app['ID']?.toString();
-              if (id != null && id.isNotEmpty) {
-                Get.toNamed('/webapp/$id');
-              }
+              // 构造 NestJS app 结构供 openApp 使用
+              controller.openApp({
+                'id': appId,
+                'appCode': fav['app_code'],
+                'appName': appName,
+                'iconFileId': fav['icon_file_id'],
+              });
             },
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -373,7 +359,7 @@ class _MiniProgramPullDownState extends State<MiniProgramPullDown>
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12),
                   child: Image.network(
-                    (app['FILE_IMAGE'] ?? '').toString(),
+                    iconUrl,
                     width: 48,
                     height: 48,
                     fit: BoxFit.cover,
@@ -387,7 +373,7 @@ class _MiniProgramPullDownState extends State<MiniProgramPullDown>
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  (app['FILE_NAME'] ?? '').toString(),
+                  appName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(

@@ -10,7 +10,8 @@ class AppSql {
   AppSql._internal();
 
   static Database? _database;
-  final String _tableName = 'app_shops'; // 表名
+  final String _tableName = 'app_shops'; // 旧表（lmes，向后兼容保留）
+  final String _favTableName = 'favorite_app'; // 常用应用表（NestJS 结构）
 
   /// 获取数据库实例:cite[5]:cite[9]
   Future<Database> get database async {
@@ -25,8 +26,9 @@ class AppSql {
     String path = join(await getDatabasesPath(), 'app_shops.db');
     return await openDatabase(
       path,
-      version: 1, // 版本号
+      version: 2, // v2: 新增 favorite_app 表
       onCreate: _onCreate, // 数据库创建时的回调
+      onUpgrade: _onUpgrade, // 升级回调
     );
   }
 
@@ -53,7 +55,36 @@ class AppSql {
         FILE_IMAGE TEXT
       )
     ''');
-    print('数据库表 $_tableName 创建成功');
+    await _createFavoriteTable(db);
+    print('数据库表 $_tableName / $_favTableName 创建成功');
+  }
+
+  /// 数据库升级回调
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      // v2：新增 favorite_app 表（IF NOT EXISTS 防止已存在报错）
+      await _createFavoriteTable(db);
+      print('升级：新增 $_favTableName 表');
+    }
+  }
+
+  /// 创建常用应用表（NestJS 结构）
+  Future<void> _createFavoriteTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $_favTableName (
+        app_id          TEXT PRIMARY KEY,  -- NestJS app.id
+        app_code        TEXT,               -- 用于解压目录名
+        app_name        TEXT,
+        app_type        TEXT,               -- app / h5 / mini_program
+        icon_file_id    TEXT,               -- 图标文件 id（拼接 perm-stream url）
+        version         TEXT,               -- 本地记录的版本号
+        access_url      TEXT,               -- 最新版本 accessUrl（缓存）
+        package_file_id TEXT,               -- 最新版本 packageFileId（缓存）
+        local_path      TEXT,               -- zip 解压后的本地目录（url 类型为空）
+        create_time     INTEGER,
+        update_time     INTEGER
+      )
+    ''');
   }
 
   /// 插入数据:cite[2]:cite[6]
@@ -159,6 +190,105 @@ class AppSql {
   Future<void> close() async {
     final db = await database;
     await db.close();
+  }
+
+  // ============================ 常用应用表 favorite_app ============================
+
+  /// 查询全部常用应用
+  Future<List<Map<String, dynamic>>> getFavorites() async {
+    final db = await database;
+    return await db.query(
+      _favTableName,
+      orderBy: 'update_time DESC',
+    );
+  }
+
+  /// 根据 app_id 查询单个常用应用
+  Future<Map<String, dynamic>?> getFavoriteByAppId(String appId) async {
+    final db = await database;
+    final maps = await db.query(
+      _favTableName,
+      where: 'app_id = ?',
+      whereArgs: [appId],
+      limit: 1,
+    );
+    return maps.isNotEmpty ? maps.first : null;
+  }
+
+  /// 插入/替换常用应用（添加到常用）
+  /// 传入字段：app_id, app_code, app_name, app_type, icon_file_id,
+  ///          version, access_url, package_file_id, local_path
+  Future<int> insertFavorite(Map<String, dynamic> fav) async {
+    final db = await database;
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    final data = {
+      'app_id': fav['app_id'],
+      'app_code': fav['app_code'],
+      'app_name': fav['app_name'],
+      'app_type': fav['app_type'],
+      'icon_file_id': fav['icon_file_id'],
+      'version': fav['version'],
+      'access_url': fav['access_url'],
+      'package_file_id': fav['package_file_id'],
+      'local_path': fav['local_path'],
+      'create_time': fav['create_time'] ?? now,
+      'update_time': now,
+    };
+    return await db.insert(
+      _favTableName,
+      data,
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  /// 删除常用应用（从常用移除）
+  Future<int> deleteFavorite(String appId) async {
+    final db = await database;
+    return await db.delete(
+      _favTableName,
+      where: 'app_id = ?',
+      whereArgs: [appId],
+    );
+  }
+
+  /// 更新常用应用的版本信息（下载/打开后回写）
+  Future<int> updateFavoriteVersion(
+    String appId,
+    String version, {
+    String? accessUrl,
+    String? packageFileId,
+    String? localPath,
+  }) async {
+    final db = await database;
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    final data = <String, dynamic>{
+      'version': version,
+      'update_time': now,
+    };
+    if (accessUrl != null) data['access_url'] = accessUrl;
+    if (packageFileId != null) data['package_file_id'] = packageFileId;
+    if (localPath != null) data['local_path'] = localPath;
+    return await db.update(
+      _favTableName,
+      data,
+      where: 'app_id = ?',
+      whereArgs: [appId],
+    );
+  }
+
+  /// 更新常用应用的本地解压路径
+  Future<int> updateFavoriteLocalPath(String appId, String localPath) async {
+    final db = await database;
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    return await db.update(
+      _favTableName,
+      {
+        'local_path': localPath,
+        'update_time': now,
+      },
+      where: 'app_id = ?',
+      whereArgs: [appId],
+    );
   }
 }
 

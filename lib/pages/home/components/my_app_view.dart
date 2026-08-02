@@ -3,13 +3,20 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'my_app_controller.dart';
 
-class MyAppView extends GetView<MyAppController> {
+/// MyApp 页面（重构后对接 NestJS 应用管理模块）
+///
+/// 这里只显示用户已添加的「常用应用」。
+/// 右上角「全部应用」按钮跳转 /appshop 页面（上面常用、下面待选，加减号添加/删除）。
+class MyAppView extends StatelessWidget {
   const MyAppView({super.key});
 
   @override
   Widget build(BuildContext context) {
-    // 获取控制器实例
-    final MyAppController controller = Get.put(MyAppController());
+    // 确保控制器已注册（避免每次 build 重复 put 导致 onInit 重触发，
+    // 在 build 阶段修改 Rx 会触发 "setState during build" 错误）
+    final MyAppController controller = Get.isRegistered<MyAppController>()
+        ? Get.find<MyAppController>()
+        : Get.put(MyAppController());
 
     return Scaffold(
       appBar: AppBar(
@@ -18,149 +25,129 @@ class MyAppView extends GetView<MyAppController> {
           style: const TextStyle(color: Colors.white, fontSize: 20),
         ),
         actions: [
+          // 跳转「全部应用」页面（常用 + 待选）
           IconButton(
-            icon: const Icon(Icons.menu),
-            color: Colors.white,
-            onPressed: () {
-              Get.toNamed('/appshop');
-            },
+            icon: const Icon(Icons.apps, color: Colors.white),
+            tooltip: '全部应用',
+            onPressed: () => Get.toNamed('/appshop'),
           ),
         ],
         backgroundColor: Colors.blue,
         elevation: 10,
         centerTitle: true,
       ),
-      body: RefreshIndicator(
-        onRefresh: controller.refreshData,
-        child: Obx(() {
-          if (controller.isLoading.value && controller.items.isEmpty) {
-            return const Center(child: CircularProgressIndicator());
-          }
+      body: Obx(() {
+        // 首次加载且无数据
+        if (controller.isLoading.value && controller.favorites.isEmpty) {
+          return const Center(child: CircularProgressIndicator());
+        }
 
-          if (controller.items.isEmpty) {
-            return const Center(child: Text('暂无数据'));
-          }
-
-          return ListView.builder(
-            controller: controller.scrollController,
-            itemCount: controller.items.length,
-            itemBuilder: (context, index) {
-              final childrenItem = controller.items[index]['CHILDREN'];
-
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Divider(
-                    height: 1,
-                    thickness: 1,
-                    color: Color(0xFFDDDDDD),
-                    indent: 16.0,
-                    endIndent: 16.0,
-                  ),
-                  Container(
-                    padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 0),
-                    child: Text(controller.items[index]['PARENT_MODULE_NAME']),
-                  ),
-                  const Divider(
-                    height: 1,
-                    thickness: 1,
-                    color: Color(0xFFDDDDDD),
-                    indent: 16.0,
-                    endIndent: 16.0,
-                  ),
-                  Container(
-                    padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 16.0),
-                    child: Wrap(
-                      spacing: 0,
-                      runSpacing: 26,
-                      children: List.generate(childrenItem.length, (subIndex) {
-                        return FractionallySizedBox(
-                          widthFactor: 0.3333333,
-                          child: GestureDetector(
-                            onLongPressStart: (LongPressStartDetails details) {
-                              _showContextMenu(
-                                context,
-                                details.globalPosition,
-                                index,
-                                subIndex,
-                              );
-                            },
-                            onTap: () {
-                              Get.toNamed(
-                                '/webapp/${childrenItem[subIndex]["ID"].toString()}',
-                              );
-                            },
-                            child: Column(
-                              children: [
-                                Center(
-                                  child: Image.network(
-                                    childrenItem[subIndex]['FILE_IMAGE'],
-                                    width: 60,
-                                    height: 60,
-                                    errorBuilder: (context, error, stackTrace) {
-                                      return Image.asset(
-                                        'assets/logo_round.png',
-                                        width: 50,
-                                        height: 50,
-                                        fit: BoxFit.cover,
-                                      );
-                                    },
-                                  ),
-                                ),
-                                Center(
-                                  child: Text(
-                                    childrenItem[subIndex]['FILE_NAME'],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      }),
-                    ),
-                  ),
-                ],
-              );
-            },
+        if (controller.favorites.isEmpty) {
+          return Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.apps_outage,
+                    size: 48, color: Colors.grey.shade400),
+                const SizedBox(height: 12),
+                const Text(
+                  '还没有添加应用',
+                  style: TextStyle(color: Colors.grey, fontSize: 14),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  '点击右上角「全部应用」添加',
+                  style: TextStyle(color: Colors.grey, fontSize: 12),
+                ),
+              ],
+            ),
           );
-        }),
-      ),
+        }
+
+        return GridView.builder(
+          padding: const EdgeInsets.all(12),
+          physics: const BouncingScrollPhysics(
+            parent: AlwaysScrollableScrollPhysics(),
+          ),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 4,
+            mainAxisSpacing: 16,
+            crossAxisSpacing: 4,
+            childAspectRatio: 0.82,
+          ),
+          itemCount: controller.favorites.length,
+          itemBuilder: (context, index) =>
+              _buildFavoriteItem(controller.favorites[index]),
+        );
+      }),
     );
   }
 
-  void _showContextMenu(
-    BuildContext context,
-    Offset position,
-    int parentIndex,
-    int subIndex,
-  ) async {
-    final result = await showMenu(
-      context: context,
-      position: RelativeRect.fromLTRB(
-        position.dx,
-        position.dy,
-        MediaQuery.of(context).size.width - position.dx,
-        MediaQuery.of(context).size.height - position.dy,
+  /// 常用应用项（点击打开，loading 覆盖）
+  Widget _buildFavoriteItem(Map<String, dynamic> fav) {
+    final MyAppController c = Get.find<MyAppController>();
+    final appId = fav['app_id'].toString();
+    final appName = fav['app_name']?.toString() ?? '';
+    final iconUrl = c.iconUrl(fav['icon_file_id']?.toString());
+    final bool loading = c.loadingAppIds[appId] ?? false;
+
+    return GestureDetector(
+      onTap: loading
+          ? null
+          : () {
+              // 构造 NestJS app 结构供 openApp 使用
+              c.openApp({
+                'id': appId,
+                'appCode': fav['app_code'],
+                'appName': appName,
+                'iconFileId': fav['icon_file_id'],
+              });
+            },
+      child: Stack(
+        children: [
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.network(
+                  iconUrl,
+                  width: 48,
+                  height: 48,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Image.asset(
+                    'assets/logo_round.png',
+                    width: 48,
+                    height: 48,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                appName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style:
+                    const TextStyle(fontSize: 11, color: Color(0xff333333)),
+              ),
+            ],
+          ),
+          if (loading)
+            Positioned.fill(
+              child: Center(
+                child: SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.blue),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
-      items: const [
-        PopupMenuItem(
-          value: 'open',
-          child: ListTile(leading: Icon(Icons.pages), title: Text('打开')),
-        ),
-        PopupMenuItem(
-          value: 'delete',
-          child: ListTile(leading: Icon(Icons.delete), title: Text('删除')),
-        ),
-      ],
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
     );
-
-    if (!context.mounted) return;
-
-    // 获取控制器实例处理菜单操作
-    final MyAppController controller = Get.find<MyAppController>();
-    if (result != null) {
-      controller.handleMenuAction(result, parentIndex, subIndex);
-    }
   }
 }

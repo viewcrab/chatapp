@@ -1,256 +1,276 @@
 import 'package:flutter/material.dart';
-import 'package:itv/api/app.api.dart';
-import 'package:itv/global/global.dart';
-import 'package:itv/style/text_style.dart';
-import 'package:itv/utils/zipUtils.dart';
-import 'package:itv/components/elButton/el_button.dart';
-import 'package:itv/global/page.dart';
-import 'package:itv/sql/app_sql.dart';
 import 'package:get/get.dart';
+import 'package:itv/pages/home/components/my_app_controller.dart';
+import 'package:itv/style/text_style.dart';
+
+/// 全部应用页面（重构后对接 NestJS 应用管理模块）
+///
+/// 上半部「常用应用」：用户已添加的（点击打开）
+/// 下半部「全部应用」：NestJS 待选列表，右上角加号/减号添加/移除常用
 class AppshopPage extends StatefulWidget {
+  const AppshopPage({super.key});
+
   @override
-  AppshopPageState createState() => AppshopPageState();
+  State<AppshopPage> createState() => _AppshopPageState();
 }
 
-class AppshopPageState extends State<AppshopPage> {
-  List<Map<String, dynamic>> items = [];
-  final TextEditingController _searchController = TextEditingController();
-  String _searchText = '';
-  AppSql db = AppSql();
-  Map<String, dynamic> dict = {
-    "open": '打开',
-    'download': '下载',
-    'update': '升级'
-  };
+class _AppshopPageState extends State<AppshopPage> {
+  late MyAppController controller;
 
   @override
   void initState() {
     super.initState();
-    _refreshData();
-  }
-
-  @override
-  void dispose() {
-    super.dispose();
-  }
-
-  @override
-  void didUpdateWidget(AppshopPage oldWidget) {
-    super.didUpdateWidget(oldWidget);
-  }
-
-  // 下拉刷新
-  Future<void> _refreshData() async {
-
-
-    final List<Map<String, dynamic>> sqlres = await db.getAllModules();
-    final Map<String, dynamic> DICT = {};
-    sqlres.forEach((Map<String, dynamic> item) {
-      DICT[item['ID'].toString()] = item;
+    controller = Get.isRegistered<MyAppController>()
+        ? Get.find<MyAppController>()
+        : Get.put(MyAppController());
+    // 延迟到下一帧加载，避免在 _firstBuild 阶段修改 Rx（isLoading.value=true）
+    // 触发 "setState during build" 错误
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      controller.loadAllApps();
     });
-
-    final res = await AppApi.getAppList(
-      account: Global().userCode,
-      orgId: Global().orgId,
-    );
-
-    if (res['success']) {
-      List<Map<String, dynamic>> newItems = res['data']
-          .cast<Map<String, dynamic>>();
-      List<Map<String, dynamic>> searchList = [];
-      newItems.forEach((Map<String, dynamic> item) {
-        item['_isLoading'] = false;
-        item['_type'] = 'download';
-
-        // 查询是升级 还是打开
-        final Map<String, dynamic>? dictItem = DICT[item['ID'].toString()];
-        if (dictItem != null) {
-          item['_type'] = 'open';
-          if (int.parse(item['FILE_VERSION']) > int.parse(dictItem['FILE_VERSION'])) {
-            item['_type'] = 'update';
-          }
-        }
-
-        // 应用名称查询
-        if (_searchText.length <= 0) {
-          searchList.add(item);
-          return;
-        }
-        int index = item['FILE_NAME'].indexOf(_searchText);
-        if (index >= 0) {
-          searchList.add(item);
-        }
-      });
-
-      setState(() {
-        items = searchList;
-      });
-    }
-  }
-
-  // 下截
-  Future<void> _downApp(int index) async {
-    setState(() {
-      items[index]['_isLoading'] = true;
-    });
-    final res = await AppApi.getApp(ID: items[index]['ID']);
-
-    if (res['success']) {
-      await ZipUtils.extractBase64Zip(
-        res['data']['FILE_BODY'],
-        items[index]['ID'].toString(),
-      );
-
-      // db.deleteAllModules();
-      await db.insertModule(items[index]);
-      // print(sqlres);
-    }
-    setState(() {
-      items[index]['_isLoading'] = false;
-      items[index]['_type'] = 'open';
-    });
-  }
-
-  Widget _buildLoader() {
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: 16),
-      child: Center(
-        child: const CircularProgressIndicator(
-          valueColor: AlwaysStoppedAnimation<Color>(Colors.blue), // 设置颜色
-          strokeWidth: 3, //
-        ),
-      ),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('应用中心', style: FontStyle.pageName),
+        title: Text('全部应用', style: FontStyle.pageName),
         backgroundColor: Colors.blue,
         elevation: 10,
         centerTitle: true,
       ),
-      body: Container(
-        color: Color(0xffeeeeee),
-        child: Column(
-          children: [
-            Container(
-              color: Color(0xffeeeeee),
-              height: 60,
-              padding: EdgeInsets.fromLTRB(16, 10, 16, 10),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _searchController,
-                      decoration: InputDecoration(
-                        filled: true,
-                        hintText: '输入应用名称',
-                        prefixIcon: Icon(
-                          Icons.search,
-                          color: Color(0xFFAAAAAA),
-                        ),
-                        border: OutlineInputBorder(
-                          // 定义边框
-                          borderRadius: BorderRadius.circular(8.0), // 设置圆角半径
-                          borderSide: BorderSide.none, // 设置边框边线为无（可选，用于去除默认边框）
-                        ),
-                        contentPadding: EdgeInsets.symmetric(vertical: 8),
-                      ),
-                      onChanged: (value) {
-                        _searchText = value.trim();
-                      },
-                      onSubmitted: (value) {
-                        _refreshData();
-                      },
-                    ),
+      body: Obx(() {
+        // 首次加载且无数据
+        if (controller.isLoading.value &&
+            controller.allApps.isEmpty &&
+            controller.favorites.isEmpty) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        return CustomScrollView(
+          slivers: [
+            // ===== 常用应用 =====
+            SliverToBoxAdapter(child: _buildSectionTitle('常用应用')),
+            if (controller.favorites.isEmpty)
+              const SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(vertical: 20),
+                  child: Center(
+                    child: Text('暂无常用应用',
+                        style: TextStyle(color: Colors.grey, fontSize: 13)),
                   ),
-                  SizedBox(width: 10),
-                  ElButton(
-                    text: "搜索",
-                    onPressed: () {
-
-                      // _refreshData();
-                    },
+                ),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+                sliver: SliverGrid(
+                  gridDelegate:
+                      const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 4,
+                    mainAxisSpacing: 14,
+                    crossAxisSpacing: 4,
+                    childAspectRatio: 0.82,
                   ),
-                ],
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) =>
+                        _buildFavoriteItem(controller.favorites[index]),
+                    childCount: controller.favorites.length,
+                  ),
+                ),
               ),
-            ),
 
-            Expanded(
-              flex: 1, // 占 2 份空间
-              child: RefreshIndicator(
-                onRefresh: _refreshData,
-                child: items.length > 0
-                    ? ListView.builder(
-                        itemCount: items.length, // 多一个用于显示加载指示器
-                        itemBuilder: (context, index) {
-                          return Column(
-                            children: [
-                              SizedBox(height: 5),
-                              Row(
-                                children: [
-                                  SizedBox(height: 60, width: 16),
-                                  Image.network(
-                                    items[index]['FILE_IMAGE'],
-                                    width: 50,
-                                    height: 50,
-                                    errorBuilder: (context, error, stackTrace) {
-                                      return Image.asset(
-                                        // 加载失败时显示本地图片
-                                        'assets/logo_round.png',
-                                        width: 50,
-                                        height: 50,
-                                        fit: BoxFit.cover,
-                                      );
-                                    },
-                                  ),
-                                  SizedBox(height: 60, width: 10),
-                                  Expanded(
-                                    child: Text(
-                                      items[index]['FILE_NAME'],
-                                      style: FontStyle.appTitle,
-                                    ),
-                                  ),
-                                  ElButton(
-                                    text: dict[items[index]['_type']],
-                                    loading: items[index]['_isLoading'],
-                                    onPressed: () {
-                                      final _type = items[index]['_type'];
-                                      if (_type != 'open') {
-                                        PageRestart().updateMyApp(true);
-                                        _downApp(index);
-                                        return;
-                                      }
-                                      
-                                      Get.toNamed('/webapp/${items[index]["ID"].toString()}');
-
-                                    },
-                                  ),
-                                  SizedBox(width: 16),
-                                ],
-                              ),
-                              SizedBox(height: 5),
-                              const Divider(
-                                // 这里使用 Divider
-                                height: 1, // 分隔线区域的高度
-                                thickness: 1, // 分隔线的粗细
-                                color: Color(0xFFDDDDDD), // 分隔线的颜色
-                                indent: 16.0, // 可选：分隔线起始缩进
-                                endIndent: 16.0, // 可选：分隔线结束缩进
-                              ),
-                            ],
-                          );
-                        },
-                      )
-                    : _buildLoader(),
+            // ===== 全部应用（待选） =====
+            SliverToBoxAdapter(child: _buildSectionTitle('全部应用')),
+            if (controller.allApps.isEmpty)
+              const SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(vertical: 20),
+                  child: Center(
+                    child: Text('暂无应用',
+                        style: TextStyle(color: Colors.grey, fontSize: 13)),
+                  ),
+                ),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
+                sliver: SliverGrid(
+                  gridDelegate:
+                      const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 4,
+                    mainAxisSpacing: 14,
+                    crossAxisSpacing: 4,
+                    childAspectRatio: 0.82,
+                  ),
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) =>
+                        _buildAllAppItem(controller.allApps[index]),
+                    childCount: controller.allApps.length,
+                  ),
+                ),
               ),
-            ),
           ],
+        );
+      }),
+    );
+  }
+
+  /// 分区标题
+  Widget _buildSectionTitle(String title) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: Text(
+        title,
+        style: const TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+          color: Color(0xff444444),
         ),
       ),
+    );
+  }
+
+  /// 常用应用项（点击打开，loading 覆盖）
+  Widget _buildFavoriteItem(Map<String, dynamic> fav) {
+    final appId = fav['app_id'].toString();
+    final appName = fav['app_name']?.toString() ?? '';
+    final iconUrl = controller.iconUrl(fav['icon_file_id']?.toString());
+    final bool loading = controller.loadingAppIds[appId] ?? false;
+
+    return GestureDetector(
+      onTap: loading
+          ? null
+          : () {
+              controller.openApp({
+                'id': appId,
+                'appCode': fav['app_code'],
+                'appName': appName,
+                'iconFileId': fav['icon_file_id'],
+              });
+            },
+      child: Stack(
+        children: [
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.network(
+                  iconUrl,
+                  width: 48,
+                  height: 48,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Image.asset(
+                    'assets/logo_round.png',
+                    width: 48,
+                    height: 48,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                appName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style:
+                    const TextStyle(fontSize: 11, color: Color(0xff333333)),
+              ),
+            ],
+          ),
+          if (loading)
+            Positioned.fill(
+              child: Center(
+                child: SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.blue),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// 全部应用（待选）项：右上角加号/减号，点击图标已常用→打开，未常用→添加
+  Widget _buildAllAppItem(Map<String, dynamic> app) {
+    final appId = app['id'].toString();
+    final appName = app['appName']?.toString() ?? '';
+    final iconUrl = controller.iconUrl(app['iconFileId']?.toString());
+    final bool isFav = controller.isFavorite(appId);
+
+    return Stack(
+      children: [
+        GestureDetector(
+          onTap: () {
+            if (isFav) {
+              controller.openApp(app);
+            } else {
+              controller.addToFavorites(app);
+            }
+          },
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.network(
+                  iconUrl,
+                  width: 48,
+                  height: 48,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Image.asset(
+                    'assets/logo_round.png',
+                    width: 48,
+                    height: 48,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                appName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style:
+                    const TextStyle(fontSize: 11, color: Color(0xff333333)),
+              ),
+            ],
+          ),
+        ),
+        // 右上角加号/减号
+        Positioned(
+          right: 0,
+          top: 0,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              if (isFav) {
+                controller.removeFromFavorites(appId);
+              } else {
+                controller.addToFavorites(app);
+              }
+            },
+            child: Container(
+              padding: const EdgeInsets.all(3),
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white,
+              ),
+              child: Icon(
+                isFav ? Icons.remove_circle : Icons.add_circle,
+                size: 20,
+                color: isFav ? Colors.red : Colors.blue,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

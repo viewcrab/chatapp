@@ -8,8 +8,15 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'lang/app_localizations.dart';
 import 'package:get/get.dart'; // 引入 GetX
 import 'package:itv/lang/lang.dart';
+// 条件导入：Web 平台用 sqflite_common_ffi_web，其他平台用 stub
+import 'utils/sqflite_web_factory.dart'
+    if (dart.library.html) 'utils/sqflite_web_factory_web.dart';
 
 void main() async {
+  // Web 平台：sqflite 原生插件不支持 Web，改用 sqflite_common_ffi_web
+  // （基于 SQLite WASM + IndexedDB，桌面/移动仍用原生 sqflite）
+  initSqfliteWebFactory();
+
   FlutterError.onError = (details) {
     print('❌ FLUTTER ERROR: ${details.exception}');
     print('📋 STACK TRACE: ${details.stack}');
