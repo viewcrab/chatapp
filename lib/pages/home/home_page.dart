@@ -6,55 +6,60 @@ import './components/tab.dart';
 import './components/my_app_view.dart';  // 导入 MyAppView
 import './components/my_view.dart';
 import './components/tab_message.dart';
+import './components/mini_program_pull_down.dart';
 
 class HomePage extends GetView<HomeController> {
   const HomePage({super.key});
-  
+
   @override
   Widget build(BuildContext context) {
     final HomeController controller = Get.put(HomeController());
-    
+
     return Scaffold(
       backgroundColor: Colors.blue,
-      body: Container(
-        color: const Color(0xffeeeeee),
-        child: Column(
-          children: [
-            Expanded(
-              flex: 1,
-              child: Obx(
-                () => TabBarView(
-                  controller: controller.tabController,
-                  physics: controller.forbidLR.value
-                      ? const NeverScrollableScrollPhysics()
-                      : null,
-                  children: [
-                    // Tab 1: 消息 - 用户列表（在线用户优先）
-                    const TabMessage(),
+      // MiniProgramPullDown 提升到 HomePage 层级，包裹整个内容区
+      // （含 TabBarView + 底部 tab），下拉时底部 tab 随整体下移隐藏
+      body: MiniProgramPullDown(
+        child: Container(
+          color: const Color(0xffeeeeee),
+          child: Column(
+            children: [
+              Expanded(
+                flex: 1,
+                child: Obx(
+                  () => TabBarView(
+                    controller: controller.tabController,
+                    physics: controller.forbidLR.value
+                        ? const NeverScrollableScrollPhysics()
+                        : null,
+                    children: [
+                      // Tab 1: 消息 - 用户列表（在线用户优先）
+                      const TabMessage(),
 
-                    // Tab 2: MyApp - 使用 ValueKey 方式
-                    MyAppView(
-                      key: ValueKey('myapp_${controller.appVersion.value}'),
-                    ),
+                      // Tab 2: MyApp - 使用 ValueKey 方式
+                      MyAppView(
+                        key: ValueKey('myapp_${controller.appVersion.value}'),
+                      ),
 
-                    // Tab 3: My
-                    MyView(),
-                  ],
+                      // Tab 3: My
+                      MyView(),
+                    ],
+                  ),
                 ),
               ),
-            ),
 
-            // 底部Tab导航
-            Obx(
-              () => HomeTab(
-                index: controller.activeTabIndex.value,
-                tabs: controller.tabs.toList(),
-                onTab: (val) {
-                  controller.changeTab(val);
-                },
+              // 底部Tab导航
+              Obx(
+                () => HomeTab(
+                  index: controller.activeTabIndex.value,
+                  tabs: controller.tabs.toList(),
+                  onTab: (val) {
+                    controller.changeTab(val);
+                  },
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

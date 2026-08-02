@@ -43,7 +43,7 @@ class _WebappState extends State<Webapp> {
     await EditHtml.injectAfterTitle('${directory.path}/app/${item['ID']}/${item['PACKAGE_NAME'].split('#')[0]}', '${directory.path}/app/APP.js');
 
     controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setJavaScriptMode(JavaScriptMode.unrestricted) 
       ..setBackgroundColor(const Color(0x00000000))
       ..setNavigationDelegate(
         NavigationDelegate(
@@ -78,7 +78,7 @@ class _WebappState extends State<Webapp> {
         onMessageReceived: (JavaScriptMessage message) async {
           if (message.message == 'finish') {
             Get.back();
-          }
+          } 
 
           if (message.message == 'scan') {
             var res = await Get.toNamed('/scanner');

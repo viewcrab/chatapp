@@ -5,6 +5,8 @@ import 'package:itv/style/text_style.dart';
 
 /// 消息 Tab - 用户列表页面
 /// 获取所有用户，在线用户排在最前面
+/// 顶部下拉超过阈值后展开「我使用的小程序」抽屉（由 HomePage 的
+/// MiniProgramPullDown 包裹整个内容区统一处理）
 class TabMessage extends GetView<MessageUserController> {
   const TabMessage({super.key});
 
@@ -23,37 +25,43 @@ class TabMessage extends GetView<MessageUserController> {
         elevation: 10,
         centerTitle: true,
       ),
-      body: RefreshIndicator(
-        onRefresh: controller.onRefresh,
-        child: Obx(() {
-          // 加载中且无数据
-          if (controller.isLoading.value && controller.sortedUsers.isEmpty) {
-            return const Center(child: CircularProgressIndicator());
-          }
+      body: Obx(() {
+        // 加载中且无数据
+        if (controller.isLoading.value && controller.sortedUsers.isEmpty) {
+          return const Center(child: CircularProgressIndicator());
+        }
 
-          // 无数据
-          if (controller.sortedUsers.isEmpty) {
-            return ListView(
-              children: const [
-                SizedBox(
-                  height: 300,
-                  child: Center(
-                    child: Text('暂无用户数据', style: TextStyle(color: Colors.grey)),
-                  ),
+        // 无数据
+        if (controller.sortedUsers.isEmpty) {
+          return ListView(
+            physics: const ClampingScrollPhysics(
+              parent: AlwaysScrollableScrollPhysics(),
+            ),
+            children: const [
+              SizedBox(
+                height: 300,
+                child: Center(
+                  child:
+                      Text('暂无用户数据', style: TextStyle(color: Colors.grey)),
                 ),
-              ],
-            );
-          }
-
-          return ListView.builder(
-            itemCount: controller.sortedUsers.length,
-            itemBuilder: (context, index) {
-              final user = controller.sortedUsers[index];
-              return _buildUserItem(user);
-            },
+              ),
+            ],
           );
-        }),
-      ),
+        }
+
+        // ClampingScrollPhysics：到顶后停止并持续产生 OverscrollNotification
+        // 以便外层 HomePage 的 MiniProgramPullDown 检测下拉手势
+        return ListView.builder(
+          physics: const ClampingScrollPhysics(
+            parent: AlwaysScrollableScrollPhysics(),
+          ),
+          itemCount: controller.sortedUsers.length,
+          itemBuilder: (context, index) {
+            final user = controller.sortedUsers[index];
+            return _buildUserItem(user);
+          },
+        );
+      }),
     );
   }
 
