@@ -130,18 +130,16 @@ class _MiniProgramPullDownState extends State<MiniProgramPullDown>
     _animateTo(0.0);
   }
 
-  /// 抽屉内的拖动手势（已打开时上滑关闭）
-  void _onDrawerVerticalDrag(DragUpdateDetails details) {
-    if (details.delta.dy < 0) {
-      // 向上拖动 → 减小进度
-      final double newProgress =
-          (_controller.value + details.delta.dy / _drawerHeight / 2)
-              .clamp(0.0, 1.0);
-      _controller.value = newProgress;
-    }
+  /// 向上/下拖动调整抽屉进度（背景遮罩与抽屉面板共用）
+  /// delta.dy<0 向上滑 → 关闭；delta.dy>0 向下滑 → 打开更多
+  void _onCloseVerticalDrag(DragUpdateDetails details) {
+    // 1:1 跟随手指移动
+    _controller.value =
+        (_controller.value + details.delta.dy / _drawerHeight)
+            .clamp(0.0, 1.0);
   }
 
-  void _onDrawerDragEnd() {
+  void _onCloseDragEnd() {
     final double target = _controller.value > 0.5 ? 1.0 : 0.0;
     _animateTo(target);
   }
@@ -173,7 +171,7 @@ class _MiniProgramPullDownState extends State<MiniProgramPullDown>
                   child: widget.child,
                 ),
               ),
-              // 2) 暗色遮罩（点击关闭，仅抽屉半开以上时响应）
+              // 2) 暗色遮罩：点击关闭 + 向上滑关闭（背景上滑手势）
               if (p > 0.001)
                 Positioned.fill(
                   child: IgnorePointer(
@@ -181,6 +179,8 @@ class _MiniProgramPullDownState extends State<MiniProgramPullDown>
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: _close,
+                      onVerticalDragUpdate: _onCloseVerticalDrag,
+                      onVerticalDragEnd: (_) => _onCloseDragEnd(),
                       child: Container(
                         color: Colors.black
                             .withValues(alpha: p.clamp(0.0, 1.0) * 0.45),
@@ -195,8 +195,8 @@ class _MiniProgramPullDownState extends State<MiniProgramPullDown>
                 top: -_drawerHeight + p * _drawerHeight,
                 height: _drawerHeight,
                 child: GestureDetector(
-                  onVerticalDragUpdate: _onDrawerVerticalDrag,
-                  onVerticalDragEnd: (_) => _onDrawerDragEnd(),
+                  onVerticalDragUpdate: _onCloseVerticalDrag,
+                  onVerticalDragEnd: (_) => _onCloseDragEnd(),
                   child: Material(
                     color: Colors.transparent,
                     child: _buildDrawer(),
