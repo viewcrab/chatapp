@@ -23,6 +23,10 @@ class MicroAppManager extends GetxController with WidgetsBindingObserver {
   /// 当前前台 instance 的 appId
   final RxString activeAppId = ''.obs;
 
+  /// instance 访问栈（末尾=最近活跃）。用于「返回上一个小程序」：
+  /// 按返回键时若栈深度>1，切到上一个 instance；否则退出 host。
+  final List<String> _history = [];
+
   /// host 是否已挂载（供 openWebapp 判断是否需要 push 新 host）
   bool hostMounted = false;
 
@@ -81,6 +85,8 @@ class MicroAppManager extends GetxController with WidgetsBindingObserver {
     // 3. 创建并启动
     final ins = MicroAppInstance(appId: appId, appName: appName, manager: this);
     instances.add(ins);
+    _history.remove(appId);
+    _history.add(appId);
     activeAppId.value = appId;
     ins.start();
   }
@@ -101,6 +107,21 @@ class MicroAppManager extends GetxController with WidgetsBindingObserver {
     activeInstance?.markActive();
     activeAppId.value = appId;
     target.markActive();
+    // 访问栈：移到末尾（最近活跃）
+    _history.remove(appId);
+    _history.add(appId);
+  }
+
+  /// 返回上一个小程序
+  /// - 栈深度>1：切到上一个 instance，返回 true
+  /// - 栈深度<=1（没有上一个）：返回 false，由 host 决定退出
+  bool back() {
+    if (_history.length <= 1) return false;
+    _history.removeLast(); // 移除当前
+    final prev = _history.last;
+    activeAppId.value = prev;
+    activeInstance?.markActive();
+    return true;
   }
 
   /// 关闭指定 instance（finish 消息 / 多任务面板关闭按钮调用）
@@ -142,12 +163,14 @@ class MicroAppManager extends GetxController with WidgetsBindingObserver {
       _disposeInstance(ins);
     }
     instances.clear();
+    _history.clear();
     activeAppId.value = '';
   }
 
   void _disposeInstance(MicroAppInstance ins) {
     ins.dispose();
     instances.remove(ins); // 触发 Obx 重建，Stack 移除其 Offstage 子树
+    _history.remove(ins.appId); // 同步移除访问栈记录
   }
 
   /// LRU 受害者：lastActiveAt 最早，排除 active instance

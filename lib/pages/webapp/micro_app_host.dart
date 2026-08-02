@@ -67,10 +67,36 @@ class _MicroAppHostState extends State<MicroAppHost> {
     );
   }
 
+  /// 返回键处理（优先级）：
+  /// 1. active webview 内部还能后退（有网页历史）→ webview.goBack()，不退出
+  /// 2. 已在网页最首页 → 切到上一个 instance（返回上一个小程序）
+  /// 3. 没有上一个 instance → 退出 host
+  Future<void> _back() async {
+    final active = manager.activeInstance;
+    if (active != null && active.webController != null) {
+      try {
+        if (await active.webController!.canGoBack()) {
+          await active.webController!.goBack();
+          return; // 网页内部后退，不退出
+        }
+      } catch (e) {
+        debugPrint('webview canGoBack 失败: $e');
+      }
+    }
+    // 已在网页最首页 → 切上一个 instance / 退出 host
+    if (!manager.back()) Get.back();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Obx(() {
-      final active = manager.activeInstance;
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        _back();
+      },
+      child: Obx(() {
+        final active = manager.activeInstance;
       // 首次页面加载完成后永久全屏
       final bool loaded = active?.firstPageLoaded.value ?? false;
       return Scaffold(
@@ -82,15 +108,11 @@ class _MicroAppHostState extends State<MicroAppHost> {
                   style: const TextStyle(color: Colors.white),
                 ),
                 backgroundColor: Colors.blue,
-                leading: IconButton(
-                  icon: const Icon(Icons.arrow_back, color: Colors.white),
-                  onPressed: () => Get.back(),
-                ),
+                automaticallyImplyLeading: false,
                 actions: [
-                  IconButton(
-                    icon: const Icon(Icons.view_carousel, color: Colors.white),
-                    tooltip: '多任务',
-                    onPressed: _showSwitcher,
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: _buildCapsule(Colors.white24),
                   ),
                 ],
               ),
@@ -98,7 +120,8 @@ class _MicroAppHostState extends State<MicroAppHost> {
             ? _buildFullscreen(context, active!)
             : SafeArea(child: _buildBody(active)),
       );
-    });
+      }),
+    );
   }
 
   /// 全屏：Stack 叠放所有 instance 的 WebViewWidget（Offstage 保活）
@@ -112,18 +135,11 @@ class _MicroAppHostState extends State<MicroAppHost> {
               child: _buildInstanceView(ins),
             )),
 
-        // 左上角半透明返回按钮
-        Positioned(
-          top: MediaQuery.of(context).padding.top + 8,
-          left: 8,
-          child: _floatingButton(Icons.arrow_back, () => Get.back()),
-        ),
-
-        // 右上角半透明多任务按钮
+        // 右上角胶囊按钮：左=多任务(运行的小程序)，右=关闭(返回/退出)
         Positioned(
           top: MediaQuery.of(context).padding.top + 8,
           right: 8,
-          child: _floatingButton(Icons.view_carousel, _showSwitcher),
+          child: _buildCapsule(Colors.black38),
         ),
 
         // active 的内部加载进度条（webview 页面内导航时）
@@ -202,17 +218,32 @@ class _MicroAppHostState extends State<MicroAppHost> {
     );
   }
 
-  /// 半透明悬浮圆按钮（全屏时用）
-  Widget _floatingButton(IconData icon, VoidCallback onTap) {
+  /// 微信风格胶囊按钮：左=多任务(运行的小程序)，右=关闭(返回/退出)
+  /// [bg] 全屏用 Colors.black38，AppBar 上用 Colors.white24
+  Widget _buildCapsule(Color bg) {
+    return Container(
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _capsuleBtn(Icons.view_carousel, _showSwitcher),
+          Container(width: 1, height: 16, color: Colors.white38),
+          _capsuleBtn(Icons.close, _back),
+        ],
+      ),
+    );
+  }
+
+  Widget _capsuleBtn(IconData icon, VoidCallback onTap) {
     return GestureDetector(
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(8),
-        decoration: const BoxDecoration(
-          color: Colors.black38,
-          shape: BoxShape.circle,
-        ),
-        child: Icon(icon, color: Colors.white, size: 20),
+      behavior: HitTestBehavior.opaque,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        child: Icon(icon, color: Colors.white, size: 16),
       ),
     );
   }
