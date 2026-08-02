@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'my_app_controller.dart';
+import 'package:itv/pages/webapp/webapp_entry.dart';
+import 'package:itv/utils/long_press_menu.dart';
 
 /// MyApp 页面（重构后对接 NestJS 应用管理模块）
 ///
@@ -93,9 +95,9 @@ class MyAppView extends StatelessWidget {
 
     return GestureDetector(
       onTap: () {
-        Get.toNamed('/webapp',
-            arguments: {'appId': appId, 'appName': appName});
+        openWebapp(appId, appName);
       },
+      onLongPress: () => showAppLongPressMenu(Get.context!, fav),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

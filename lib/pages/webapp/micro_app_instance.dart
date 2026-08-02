@@ -1,4 +1,5 @@
-// lib/pages/webapp/webapp_controller.dart
+// lib/pages/webapp/micro_app_instance.dart
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -9,31 +10,41 @@ import 'package:itv/http/http.dart';
 import 'package:itv/sql/app_sql.dart';
 import 'package:itv/utils/edit_html.dart';
 import 'package:itv/utils/zipUtils.dart';
+import 'micro_app_manager.dart';
 
-/// webapp 打开时的加载状态
+/// 微应用加载状态
 enum AppLoadState { checking, downloading, extracting, loadingWebView, ready, error }
 
-/// WebappController：负责单个应用的「打开」全流程
+/// MicroAppInstance：单个微应用的运行时实例（普通类，非 GetxController）
 ///
-/// 职责：
-/// 1. 版本检查（本地 DB 版本 vs NestJS 远程 latestVersion）
-/// 2. 按需下载/解压 zip 包，或加载远程 url
-/// 3. 回写本地数据库版本号 / 地址 / 本地路径
-/// 4. 持有 WebViewController 并完成 APP.js 注入与加载
+/// 从原 WebappController 搬运加载逻辑，去掉 GetxController 继承和 onInit，
+/// 改为构造注入 appId/appName/manager + start() 触发加载。
 ///
-/// 调用方只需 `Get.toNamed('/webapp', arguments: {'appId': ..., 'appName': ...})`。
-class WebappController extends GetxController {
-  // ===== 参数（来自路由 arguments）=====
-  late final String appId;
-  late final String appName;
+/// 每个 instance 持有独立的 WebViewController（独立 JS 环境、独立导航历史）。
+/// JS 通道 finish → manager.close(appId)（不再 Get.back，避免连累其他 instance）；
+/// scan 结果用本 instance 自己的 webController + jsonEncode 转义回注。
+class MicroAppInstance {
+  MicroAppInstance({
+    required this.appId,
+    required this.appName,
+    required this.manager,
+  });
 
-  // ===== 响应式状态 =====
+  final String appId;
+  final String appName;
+  final MicroAppManager manager;
+
+  /// Stack widget 的 ValueKey，保证同 instance 的 WebViewWidget 在 Stack
+  /// 重建时保持稳定（不会因列表顺序变化被销毁重建）。
+  final String instanceKey = UniqueKey().toString();
+
+  // ===== 响应式状态（UI 用 Obx 监听）=====
   final Rx<AppLoadState> state = AppLoadState.checking.obs;
   final RxDouble progress = 0.0.obs; // 下载进度 0~1
   final RxString statusText = '正在检查版本...'.obs;
   final RxString errorMsg = ''.obs;
   final RxBool webReady = false.obs;
-  // 首次页面加载完成后永久进入全屏（之后 webview 内部导航不再回到带 AppBar 的状态）
+  /// 首次页面加载完成后永久进入全屏（之后 webview 内部导航不再回到带 AppBar 的状态）
   final RxBool firstPageLoaded = false.obs;
 
   // ===== WebView =====
@@ -41,24 +52,21 @@ class WebappController extends GetxController {
   final RxDouble webViewProgress = 0.0.obs; // webview 页面内部加载进度
   final RxBool webLoading = true.obs;
 
+  /// LRU 依据：最后活跃时间
+  DateTime lastActiveAt = DateTime.now();
+
   final AppSql db = AppSql();
 
-  @override
-  void onInit() {
-    super.onInit();
-    final args =
-        Get.arguments is Map ? Get.arguments as Map : <String, dynamic>{};
-    appId = args['appId']?.toString() ?? '';
-    appName = args['appName']?.toString() ?? '应用';
-    if (appId.isEmpty) {
-      _setError('应用 ID 为空');
-      return;
-    }
-    // 延迟到下一帧执行，避免在 build 阶段修改 Rx 触发 "setState during build"
+  /// 由 manager 在创建后调用（替代原 onInit 的 _loadApp 触发）
+  void start() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadApp();
     });
   }
+
+  void markActive() => lastActiveAt = DateTime.now();
+
+  void retry() => _loadApp();
 
   /// 主流程：版本检查 → 下载/解压 → 打开
   Future<void> _loadApp() async {
@@ -84,7 +92,7 @@ class WebappController extends GetxController {
         final detail = await AppNestjsApi.getAppDetail(appId);
         latest = _asMap(detail['latestVersion']);
       } catch (e) {
-        debugPrint('[WEBAPP] 拉取远程详情失败，回退本地/缓存: $e');
+        debugPrint('[MICRO_APP] 拉取远程详情失败，回退本地/缓存: $e');
         await _openFromLocal(appCode, localPath, cachedAccessUrl);
         return;
       }
@@ -103,7 +111,7 @@ class WebappController extends GetxController {
         if (localVersion != remoteVersion) {
           await db.updateFavoriteVersion(appId, remoteVersion,
               accessUrl: accessUrl);
-          debugPrint('[WEBAPP] url 类型：已更新最新地址到 DB');
+          debugPrint('[MICRO_APP] url 类型：已更新最新地址到 DB');
         }
         await _initWebViewUrl(accessUrl);
       } else if (packageFileId != null && packageFileId.isNotEmpty) {
@@ -113,7 +121,7 @@ class WebappController extends GetxController {
         final indexFile = File('$targetPath/index.html');
 
         if (localVersion == remoteVersion && await indexFile.exists()) {
-          debugPrint('[WEBAPP] zip 类型：本地已是最新版本，直接打开');
+          debugPrint('[MICRO_APP] zip 类型：本地已是最新版本，直接打开');
           await _initWebViewLocal(indexFile);
         } else {
           await _downloadAndExtract(
@@ -128,8 +136,8 @@ class WebappController extends GetxController {
         _setError('该版本未配置访问地址或包文件');
       }
     } catch (e, st) {
-      debugPrint('[WEBAPP] _loadApp 失败: $e');
-      debugPrint('[WEBAPP] 堆栈: $st');
+      debugPrint('[MICRO_APP] _loadApp 失败: $e');
+      debugPrint('[MICRO_APP] 堆栈: $st');
       _setError('打开失败: $e');
     }
   }
@@ -176,7 +184,7 @@ class WebappController extends GetxController {
       packageFileId: packageFileId,
       localPath: targetPath,
     );
-    debugPrint('[WEBAPP] zip 类型：已更新 DB 版本号=$remoteVersion');
+    debugPrint('[MICRO_APP] zip 类型：已更新 DB 版本号=$remoteVersion');
 
     // 4. 校验 index.html 并打开
     if (await indexFile.exists()) {
@@ -192,14 +200,14 @@ class WebappController extends GetxController {
     if (localPath != null && localPath.isNotEmpty) {
       final indexFile = File('$localPath/index.html');
       if (await indexFile.exists()) {
-        debugPrint('[WEBAPP] 离线回退：用本地 zip 包打开');
+        debugPrint('[MICRO_APP] 离线回退：用本地 zip 包打开');
         statusText.value = '离线模式：使用本地包';
         await _initWebViewLocal(indexFile);
         return;
       }
     }
     if (cachedAccessUrl != null && cachedAccessUrl.isNotEmpty) {
-      debugPrint('[WEBAPP] 离线回退：用缓存 url 打开');
+      debugPrint('[MICRO_APP] 离线回退：用缓存 url 打开');
       statusText.value = '离线模式：使用缓存地址';
       await _initWebViewUrl(cachedAccessUrl);
       return;
@@ -235,11 +243,14 @@ class WebappController extends GetxController {
         'Flutter',
         onMessageReceived: (JavaScriptMessage message) async {
           if (message.message == 'finish') {
-            Get.back();
+            // ★ 关闭本 instance（不是 Get.back，否则连累其他 instance）
+            manager.close(appId);
           } else if (message.message == 'scan') {
             final res = await Get.toNamed('/scanner');
             if (res is String) {
-              webController?.runJavaScript("actionQrCodeData('$res');");
+              // ★ 用本 instance 自己的 controller 回注 + jsonEncode 转义
+              await webController?.runJavaScript(
+                  'actionQrCodeData(${jsonEncode(res)});');
             }
           }
         },
@@ -257,7 +268,7 @@ class WebappController extends GetxController {
       await EditHtml.saveDocJs(appJsPath);
       await EditHtml.injectAfterTitle(indexFile.path, appJsPath);
     } catch (e) {
-      debugPrint('[WEBAPP] 注入 APP.js 失败: $e');
+      debugPrint('[MICRO_APP] 注入 APP.js 失败: $e');
     }
     await webController!.loadFile(indexFile.path);
     state.value = AppLoadState.ready;
@@ -274,11 +285,24 @@ class WebappController extends GetxController {
     webReady.value = true;
   }
 
-  // ===================== 重试 =====================
+  // ===================== 恢复 / 释放 =====================
 
-  /// 用户点击「重试」重新加载
-  void retry() {
-    _loadApp();
+  /// app 后台→前台探测恢复（保守：仅 active instance 由 manager 调用）
+  Future<void> tryRecover() async {
+    try {
+      final url = await webController?.currentUrl();
+      if (url == null || url.isEmpty) {
+        await webController?.reload();
+      }
+    } catch (_) {
+      await webController?.reload();
+    }
+  }
+
+  /// 释放（LRU 淘汰 / closeAll 调用）
+  /// 注意：WebViewController 无公开 dispose，只能断引用等 GC
+  void dispose() {
+    webController = null;
   }
 
   // ===================== 工具 =====================
@@ -286,7 +310,7 @@ class WebappController extends GetxController {
   void _setError(String msg) {
     errorMsg.value = msg;
     state.value = AppLoadState.error;
-    debugPrint('[WEBAPP] 错误: $msg');
+    debugPrint('[MICRO_APP] 错误: $msg');
   }
 
   Map<String, dynamic> _asMap(dynamic v) {

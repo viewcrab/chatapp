@@ -13,6 +13,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:get/get.dart';
 import 'my_app_controller.dart';
+import 'package:itv/pages/webapp/webapp_entry.dart';
+import 'package:itv/utils/long_press_menu.dart';
 
 class MiniProgramPullDown extends StatefulWidget {
   final Widget child;
@@ -345,8 +347,11 @@ class _MiniProgramPullDownState extends State<MiniProgramPullDown>
           return GestureDetector(
             onTap: () {
               _close();
-              Get.toNamed('/webapp',
-                  arguments: {'appId': appId, 'appName': appName});
+              openWebapp(appId, appName);
+            },
+            onLongPress: () {
+              _close();
+              showAppLongPressMenu(context, fav);
             },
             child: Column(
               mainAxisSize: MainAxisSize.min,

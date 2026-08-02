@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:itv/pages/home/components/my_app_controller.dart';
 import 'package:itv/style/text_style.dart';
+import 'package:itv/pages/webapp/webapp_entry.dart';
 
 /// 全部应用页面（GetX GetView 模式）
 ///
@@ -197,8 +198,7 @@ class AppshopPage extends GetView<MyAppController> {
         GestureDetector(
           onTap: () {
             if (isFav) {
-              Get.toNamed('/webapp',
-                  arguments: {'appId': appId, 'appName': appName});
+              openWebapp(appId, appName);
             } else {
               controller.addToFavorites(app);
             }

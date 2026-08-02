@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:itv/controllers/auth_controller.dart';
+import 'package:itv/service/desktop_shortcut_service.dart';
 import 'package:itv/service/web_socket_service.dart';
 import './routes/routes.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -13,6 +14,8 @@ import 'utils/sqflite_web_factory.dart'
     if (dart.library.html) 'utils/sqflite_web_factory_web.dart';
 
 void main() async {
+  // 确保 Flutter 绑定初始化（runApp 前 await native 调用必须）
+  WidgetsFlutterBinding.ensureInitialized();
   // Web 平台：sqflite 原生插件不支持 Web，改用 sqflite_common_ffi_web
   // （基于 SQLite WASM + IndexedDB，桌面/移动仍用原生 sqflite）
   initSqfliteWebFactory();
@@ -29,6 +32,8 @@ void main() async {
     return true;
   };
   await GetStorage.init();
+  // 读取桌面快捷方式冷启动参数（Android）+ 注册热启动监听
+  await DesktopShortcutService.instance.init();
   runApp(const MyApp());
 }
 
@@ -79,10 +84,14 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 桌面快捷方式冷启动时，直接以 /webapp 为初始路由
+    final hasLaunch =
+        DesktopShortcutService.instance.peekLaunch()?['appId']?.isNotEmpty ??
+            false;
     return GetMaterialApp(
       // 使用 GetMaterialApp 替换my MaterialApp.router
       getPages: RouteList,
-      initialRoute: '/',
+      initialRoute: hasLaunch ? '/webapp' : '/',
       navigatorObservers: [routeObserver],
       initialBinding: BindingsBuilder(() {
         Get.put(AuthController(), permanent: true);

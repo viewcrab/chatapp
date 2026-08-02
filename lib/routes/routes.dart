@@ -11,8 +11,8 @@ import 'package:itv/pages/side_item/side_item.dart';
 import 'package:itv/pages/wechat/wechat_page.dart';
 import 'package:itv/pages/sql/sql_page.dart';
 import 'package:itv/pages/sql/createUser/createUser_page.dart';
-import 'package:itv/pages/webapp/webapp.dart';
-import 'package:itv/pages/webapp/webapp_controller.dart';
+import 'package:itv/pages/webapp/micro_app_host.dart';
+import 'package:itv/pages/webapp/micro_app_manager.dart';
 import 'package:itv/pages/login/login_page.dart';
 import 'package:itv/pages/login/login_controller.dart';
 import 'package:itv/pages/appshop/appshop_page.dart';
@@ -77,9 +77,13 @@ final RouteList = [
   ),
   GetPage(
     name: '/webapp',
-    page: () => const WebappPage(),
+    page: () => const MicroAppHost(),
     binding: BindingsBuilder(() {
-      Get.put(WebappController());
+      // 非永久：与 host 路由同生命周期，host pop 时 onClose → closeAll
+      // isRegistered 守卫：防止重复 put 触发旧实例 onClose 误销毁
+      if (!Get.isRegistered<MicroAppManager>()) {
+        Get.put(MicroAppManager(), permanent: false);
+      }
     }),
   ),
   GetPage(name: '/browser', page: () => const BrowserPage()),
