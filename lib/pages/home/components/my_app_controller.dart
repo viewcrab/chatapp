@@ -42,9 +42,22 @@ class MyAppController extends GetxController {
   }
 
   /// 加载本地常用应用
+  /// 注意1：必须 try-catch，否则数据库读取失败（如 Web 平台 wasm 缺失）
+  ///   会导致 unhandled future 异常被静默吞掉，favorites 保持空且无任何提示。
+  /// 注意2：sqflite 返回的查询结果是 unmodifiable list（不可修改），
+  ///   而 GetX 的 RxList.value setter 直接赋值引用不做拷贝，
+  ///   若不 List.from 拷贝，后续 favorites.add/removeWhere 会抛
+  ///   "Unsupported operation: read-only"。
   Future<void> loadFavorites() async {
-    final list = await db.getFavorites();
-    favorites.value = list;
+    try {
+      final list = await db.getFavorites();
+      favorites.value = List<Map<String, dynamic>>.from(list);
+      debugPrint('[LOAD_FAV] 加载本地常用应用成功，数量=${list.length}');
+    } catch (e, st) {
+      debugPrint('[LOAD_FAV] 加载本地常用应用失败: $e');
+      debugPrint('[LOAD_FAV] 堆栈: $st');
+      _toast('加载本地应用失败: $e');
+    }
   }
 
   /// 从 NestJS 拉取全部应用
@@ -53,8 +66,12 @@ class MyAppController extends GetxController {
     try {
       final res = await AppNestjsApi.getAppList(pageSize: 100);
       final list = res['list'];
+      // 用 List.from 拷贝成可修改的 list，避免 list.cast() 返回的
+      // CastView 是 read-only，后续若 add/remove 会抛 "Unsupported operation"。
       allApps.value = (list is List)
-          ? list.cast<Map<String, dynamic>>()
+          ? List<Map<String, dynamic>>.from(
+              (list as List).map((e) => Map<String, dynamic>.from(e as Map)),
+            )
           : <Map<String, dynamic>>[];
     } catch (e) {
       debugPrint('loadAllApps 失败: $e');
@@ -71,13 +88,34 @@ class MyAppController extends GetxController {
 
   /// 添加到常用（不下载，仅存元信息到本地数据库）
   Future<void> addToFavorites(Map<String, dynamic> app) async {
+    debugPrint('[ADD_FAV] 进入 addToFavorites, app=$app');
+    final appId = app['id']?.toString() ?? '';
+    if (appId.isEmpty) {
+      _toast('应用 ID 为空，无法添加');
+      return;
+    }
+    final latest = _asMap(app['latestVersion']);
+
+    // 1. 乐观更新：立即把应用加到 favorites RxList，UI 立即响应
+    //    （先做 UI 更新，即使后续数据库持久化失败，UI 也能正常显示）
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    favorites.add({
+      'app_id': appId,
+      'app_code': app['appCode'],
+      'app_name': app['appName'],
+      'app_type': app['appType'],
+      'icon_file_id': app['iconFileId'],
+      'version': latest['version'] ?? '',
+      'access_url': latest['accessUrl'],
+      'package_file_id': latest['packageFileId'],
+      'local_path': null,
+      'create_time': now,
+      'update_time': now,
+    });
+    debugPrint('[ADD_FAV] 乐观更新完成，favorites 数量=${favorites.length}');
+
+    // 2. 持久化到本地数据库（失败不影响 UI，仅 toast 提示）
     try {
-      final appId = app['id']?.toString() ?? '';
-      if (appId.isEmpty) {
-        _toast('应用 ID 为空，无法添加');
-        return;
-      }
-      final latest = _asMap(app['latestVersion']);
       await db.insertFavorite({
         'app_id': appId,
         'app_code': app['appCode'],
@@ -89,18 +127,26 @@ class MyAppController extends GetxController {
         'package_file_id': latest['packageFileId'],
         'local_path': null,
       });
-      await loadFavorites();
-    } catch (e) {
-      debugPrint('addToFavorites 失败: $e');
-      _toast('添加失败: $e');
+      debugPrint('[ADD_FAV] 数据库持久化成功');
+    } catch (e, st) {
+      debugPrint('[ADD_FAV] 数据库持久化失败（UI 已更新，不影响使用）: $e');
+      debugPrint('[ADD_FAV] 堆栈: $st');
+      _toast('已添加，但本地保存失败（重启后需重新添加）');
     }
   }
 
   /// 从常用移除（同时清理本地解压目录）
   Future<void> removeFromFavorites(String appId) async {
+    debugPrint('[RM_FAV] 进入 removeFromFavorites, appId=$appId');
+    // 1. 乐观更新：立即从 favorites 移除，UI 立即响应
+    favorites.removeWhere((e) => e['app_id'].toString() == appId);
+    debugPrint('[RM_FAV] 乐观更新完成，favorites 数量=${favorites.length}');
+
+    // 2. 持久化：删除数据库记录 + 清理本地解压目录
     try {
       final fav = await db.getFavoriteByAppId(appId);
       await db.deleteFavorite(appId);
+      debugPrint('[RM_FAV] 数据库删除成功');
       // 清理本地解压目录（zip 类型才有）
       final localPath = fav?['local_path']?.toString();
       if (localPath != null && localPath.isNotEmpty) {
@@ -113,10 +159,9 @@ class MyAppController extends GetxController {
           }
         }
       }
-      await loadFavorites();
     } catch (e) {
-      debugPrint('removeFromFavorites 失败: $e');
-      _toast('移除失败: $e');
+      debugPrint('[RM_FAV] 数据库删除失败（UI 已更新）: $e');
+      _toast('已移除，但本地清理失败');
     }
   }
 

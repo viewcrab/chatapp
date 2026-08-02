@@ -3,32 +3,17 @@ import 'package:get/get.dart';
 import 'package:itv/pages/home/components/my_app_controller.dart';
 import 'package:itv/style/text_style.dart';
 
-/// 全部应用页面（重构后对接 NestJS 应用管理模块）
+/// 全部应用页面（GetX GetView 模式）
 ///
+/// 共享 MyAppController（与 home tab 的 MyAppView 联动，加减号实时同步）。
 /// 上半部「常用应用」：用户已添加的（点击打开）
 /// 下半部「全部应用」：NestJS 待选列表，右上角加号/减号添加/移除常用
-class AppshopPage extends StatefulWidget {
+///
+/// 数据刷新在路由 binding 里触发（见 routes.dart 的 /appshop binding），
+/// 因为 controller 是共享单例，onInit 只触发一次，
+/// 每次进入 appshop 需要 binding 主动调用 loadAllApps 刷新待选列表。
+class AppshopPage extends GetView<MyAppController> {
   const AppshopPage({super.key});
-
-  @override
-  State<AppshopPage> createState() => _AppshopPageState();
-}
-
-class _AppshopPageState extends State<AppshopPage> {
-  late MyAppController controller;
-
-  @override
-  void initState() {
-    super.initState();
-    controller = Get.isRegistered<MyAppController>()
-        ? Get.find<MyAppController>()
-        : Get.put(MyAppController());
-    // 延迟到下一帧加载，避免在 _firstBuild 阶段修改 Rx（isLoading.value=true）
-    // 触发 "setState during build" 错误
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      controller.loadAllApps();
-    });
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -192,12 +177,37 @@ class _AppshopPageState extends State<AppshopPage> {
                 ),
               ),
             ),
+          // 右上角减号：从常用移除
+          Positioned(
+            right: 0,
+            top: 0,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: loading
+                  ? null
+                  : () {
+                      controller.removeFromFavorites(appId);
+                    },
+              child: Container(
+                padding: const EdgeInsets.all(3),
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white,
+                ),
+                child: const Icon(
+                  Icons.remove_circle,
+                  size: 20,
+                  color: Colors.red,
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
   }
 
-  /// 全部应用（待选）项：右上角加号/减号，点击图标已常用→打开，未常用→添加
+  /// 全部应用（待选）项：未添加→右上角加号；已添加→不显示加减号（点击图标直接打开）
   Widget _buildAllAppItem(Map<String, dynamic> app) {
     final appId = app['id'].toString();
     final appName = app['appName']?.toString() ?? '';
@@ -243,33 +253,31 @@ class _AppshopPageState extends State<AppshopPage> {
             ],
           ),
         ),
-        // 右上角加号/减号
-        Positioned(
-          right: 0,
-          top: 0,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () {
-              if (isFav) {
-                controller.removeFromFavorites(appId);
-              } else {
+        // 只有未添加的才显示加号；已添加的隐藏加减号
+        if (!isFav)
+          Positioned(
+            right: 0,
+            top: 0,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                debugPrint('[ADD_BTN] 加号被点击, appId=$appId, isFav=$isFav, app=$app');
                 controller.addToFavorites(app);
-              }
-            },
-            child: Container(
-              padding: const EdgeInsets.all(3),
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white,
-              ),
-              child: Icon(
-                isFav ? Icons.remove_circle : Icons.add_circle,
-                size: 20,
-                color: isFav ? Colors.red : Colors.blue,
+              },
+              child: Container(
+                padding: const EdgeInsets.all(3),
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white,
+                ),
+                child: const Icon(
+                  Icons.add_circle,
+                  size: 20,
+                  color: Colors.blue,
+                ),
               ),
             ),
           ),
-        ),
       ],
     );
   }

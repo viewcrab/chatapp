@@ -12,11 +12,12 @@ class MyAppView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 确保控制器已注册（避免每次 build 重复 put 导致 onInit 重触发，
-    // 在 build 阶段修改 Rx 会触发 "setState during build" 错误）
+    // 确保控制器已注册（permanent 单例，与 /appshop 路由共享同一实例）
+    // permanent: true 避免切换 tab 或路由退出时 dispose controller，
+    // 保证 home tab 的 MyAppView 与 appshop 数据联动一致
     final MyAppController controller = Get.isRegistered<MyAppController>()
         ? Get.find<MyAppController>()
-        : Get.put(MyAppController());
+        : Get.put(MyAppController(), permanent: true);
 
     return Scaffold(
       appBar: AppBar(

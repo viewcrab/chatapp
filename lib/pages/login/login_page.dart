@@ -8,8 +8,7 @@ class LoginPage extends GetView<LoginController> {
 
   @override
   Widget build(BuildContext context) {
-    // 注入 Controller
-    final LoginController c = Get.put(LoginController());
+    final LoginController c = controller;
 
     return Scaffold(
       body: Center(

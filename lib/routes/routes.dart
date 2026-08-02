@@ -13,7 +13,9 @@ import 'package:itv/pages/sql/sql_page.dart';
 import 'package:itv/pages/sql/createUser/createUser_page.dart';
 import 'package:itv/pages/webapp/webapp.dart';
 import 'package:itv/pages/login/login_page.dart';
+import 'package:itv/pages/login/login_controller.dart';
 import 'package:itv/pages/appshop/appshop_page.dart';
+import 'package:itv/pages/home/components/my_app_controller.dart';
 import 'package:itv/pages/user/info/user_info.dart';
 import 'package:itv/pages/user/code/user_code.dart';
 import 'package:itv/pages/user/setting/user_setting.dart';
@@ -40,10 +42,37 @@ final RouteList = [
   GetPage(
     name: '/login', // Opt
     page: () => LoginPage(),
+    binding: BindingsBuilder(() {
+      // 避免重复创建：若已注册则复用。重复 Get.put 会替换旧实例并触发
+      // 旧实例的 onClose → dispose TextEditingController，若此时旧页面
+      // 仍在 widget tree 中（路由过渡），会报 "TextEditingController
+      // was used after being disposed" 及 GlobalKey 复用错误。
+      if (!Get.isRegistered<LoginController>()) {
+        Get.put(LoginController(), permanent: false);
+      }
+    }),
   ),
   GetPage(
     name: '/appshop',
-    page: () => AppshopPage(),
+    page: () => const AppshopPage(),
+    binding: BindingsBuilder(() {
+      // 与 home tab 的 MyAppView 共享同一个 MyAppController，
+      // 这样 appshop 的加减号操作会实时反映到 home tab 的 MyAppView。
+      // permanent: true 避免退出 /appshop 路由时 dispose controller，
+      // 保证 home tab 仍能正常使用。
+      if (!Get.isRegistered<MyAppController>()) {
+        Get.put(MyAppController(), permanent: true);
+      }
+      // controller 是共享单例，onInit 只在首次创建时触发一次。
+      // 从 home tab 进入 appshop 时 controller 已存在，onInit 不会重触发，
+      // 所以在 binding（进入路由时执行）里主动刷新全部应用列表，
+      // 延迟到下一帧执行，避免在 build 阶段修改 Rx 触发 "setState during build"。
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (Get.isRegistered<MyAppController>()) {
+          Get.find<MyAppController>().loadAllApps();
+        }
+      });
+    }),
   ),
   GetPage(
     name: '/webapp',

@@ -159,8 +159,14 @@ class HttpUtil {
 
   // 跳转到登录页
   void _goToLoginPage() {
-    // 实现跳转逻辑
     authController.clearUser();
+    // 去重保护：多个并发 401 请求会重复触发本方法，
+    // 若已在 /login 路由则不再重复导航，避免路由过渡期间
+    // 同时存在两个 LoginPage，它们共享同一 LoginController 的
+    // GlobalKey/FormState 与 TextEditingController，从而触发
+    // "Multiple widgets used the same GlobalKey" 及
+    // "TextEditingController was used after being disposed"。
+    if (Get.currentRoute == '/login') return;
     Get.offAllNamed('/login');
   }
 

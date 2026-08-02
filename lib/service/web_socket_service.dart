@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:get/get.dart';
 import 'package:itv/controllers/auth_controller.dart';
 import 'package:socket_io_client/socket_io_client.dart' as IO;
+import 'package:itv/config/config.dart';
 
 class UserDetailItem {
   String id;
@@ -36,7 +37,7 @@ class UserDetailItem {
 
 class WebSocketService extends GetxService {
   IO.Socket? _socket;
-  final String _url = 'http://localhost:3000';
+  final String _url = CONFIG['apiUrl'];
   int _reconnectAttempts = 0;
   final int _maxReconnectAttempts = 5;
   final int _reconnectDelay = 1000;
