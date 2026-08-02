@@ -2,11 +2,8 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:itv/api/app_nestjs.api.dart';
-import 'package:itv/http/http.dart';
 import 'package:itv/sql/app_sql.dart';
-import 'package:itv/utils/zipUtils.dart';
 
 /// MyApp 控制器（重构后对接 NestJS 应用管理模块）
 ///
@@ -18,8 +15,6 @@ class MyAppController extends GetxController {
   final RxList<Map<String, dynamic>> favorites = <Map<String, dynamic>>[].obs;
   final RxList<Map<String, dynamic>> allApps = <Map<String, dynamic>>[].obs;
   final RxBool isLoading = false.obs;
-  // 每个应用打开时的 loading 状态（按 appId 索引）
-  final RxMap<String, bool> loadingAppIds = <String, bool>{}.obs;
 
   final AppSql db = AppSql();
 
@@ -70,7 +65,7 @@ class MyAppController extends GetxController {
       // CastView 是 read-only，后续若 add/remove 会抛 "Unsupported operation"。
       allApps.value = (list is List)
           ? List<Map<String, dynamic>>.from(
-              (list as List).map((e) => Map<String, dynamic>.from(e as Map)),
+              list.map((e) => Map<String, dynamic>.from(e as Map)),
             )
           : <Map<String, dynamic>>[];
     } catch (e) {
@@ -162,110 +157,6 @@ class MyAppController extends GetxController {
     } catch (e) {
       debugPrint('[RM_FAV] 数据库删除失败（UI 已更新）: $e');
       _toast('已移除，但本地清理失败');
-    }
-  }
-
-  /// 打开应用：版本检查 → loading → 下载/打开 → 更新本地版本号
-  Future<void> openApp(Map<String, dynamic> app) async {
-    final appId = app['id'].toString();
-    final appCode = (app['appCode']?.toString() ?? appId);
-    final appName = app['appName']?.toString() ?? '应用';
-    loadingAppIds[appId] = true;
-
-    try {
-      // 拉取最新详情（含 latestVersion）
-      final detail = await AppNestjsApi.getAppDetail(appId);
-      final latest = _asMap(detail['latestVersion']);
-      if (latest.isEmpty) {
-        _toast('该应用暂无可用版本');
-        return;
-      }
-      final remoteVersion = latest['version']?.toString() ?? '';
-      final accessUrl = latest['accessUrl']?.toString();
-      final packageFileId = latest['packageFileId']?.toString();
-
-      final localFav = await db.getFavoriteByAppId(appId);
-      final localVersion = localFav?['version']?.toString();
-
-      if (accessUrl != null && accessUrl.isNotEmpty) {
-        // ===== url 类型 =====
-        // 版本不同：更新本地版本号（url 类型无需下载，重新加载即刷新）
-        if (localVersion != remoteVersion) {
-          await db.updateFavoriteVersion(
-            appId,
-            remoteVersion,
-            accessUrl: accessUrl,
-          );
-          await loadFavorites();
-        }
-        Get.toNamed('/webapp', arguments: {
-          'type': 'url',
-          'target': accessUrl,
-          'appId': appId,
-          'appName': appName,
-        });
-      } else if (packageFileId != null && packageFileId.isNotEmpty) {
-        // ===== zip 类型 =====
-        final docsDir = await getApplicationDocumentsDirectory();
-        final localPath = '${docsDir.path}/app/$appCode';
-        final indexFile = File('$localPath/index.html');
-
-        if (localVersion == remoteVersion && await indexFile.exists()) {
-          // 版本相同且已解压：直接打开
-          Get.toNamed('/webapp', arguments: {
-            'type': 'local',
-            'target': indexFile.path,
-            'appId': appId,
-            'appName': appName,
-          });
-        } else {
-          // 需要下载解压
-          final zipUrl = AppNestjsApi.packageUrl(packageFileId);
-          final tempDir = await getTemporaryDirectory();
-          final zipFile =
-              File('${tempDir.path}/${appCode}_$remoteVersion.zip');
-
-          // 用全局 dio 下载（baseUrl 不影响绝对 url）
-          await http.dio.download(zipUrl, zipFile.path);
-
-          // 解压到 localPath（先清空旧目录）
-          final extractDir = Directory(localPath);
-          if (await extractDir.exists()) {
-            await extractDir.delete(recursive: true);
-          }
-          await extractDir.create(recursive: true);
-          await ZipUtils.extractZipFile(zipFile, targetDirectory: localPath);
-          await zipFile.delete(); // 清理临时 zip
-
-          // 更新本地版本号 + localPath
-          await db.updateFavoriteVersion(
-            appId,
-            remoteVersion,
-            packageFileId: packageFileId,
-            localPath: localPath,
-          );
-          await loadFavorites();
-
-          // 检查 index.html 是否存在
-          if (await indexFile.exists()) {
-            Get.toNamed('/webapp', arguments: {
-              'type': 'local',
-              'target': indexFile.path,
-              'appId': appId,
-              'appName': appName,
-            });
-          } else {
-            _toast('应用包内未找到 index.html');
-          }
-        }
-      } else {
-        _toast('该版本未配置访问地址或包文件');
-      }
-    } catch (e) {
-      debugPrint('openApp 失败: $e');
-      _toast('打开失败: $e');
-    } finally {
-      loadingAppIds[appId] = false;
     }
   }
 

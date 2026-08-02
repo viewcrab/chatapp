@@ -345,13 +345,8 @@ class _MiniProgramPullDownState extends State<MiniProgramPullDown>
           return GestureDetector(
             onTap: () {
               _close();
-              // 构造 NestJS app 结构供 openApp 使用
-              controller.openApp({
-                'id': appId,
-                'appCode': fav['app_code'],
-                'appName': appName,
-                'iconFileId': fav['icon_file_id'],
-              });
+              Get.toNamed('/webapp',
+                  arguments: {'appId': appId, 'appName': appName});
             },
             child: Column(
               mainAxisSize: MainAxisSize.min,

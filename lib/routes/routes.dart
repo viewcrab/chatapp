@@ -12,6 +12,7 @@ import 'package:itv/pages/wechat/wechat_page.dart';
 import 'package:itv/pages/sql/sql_page.dart';
 import 'package:itv/pages/sql/createUser/createUser_page.dart';
 import 'package:itv/pages/webapp/webapp.dart';
+import 'package:itv/pages/webapp/webapp_controller.dart';
 import 'package:itv/pages/login/login_page.dart';
 import 'package:itv/pages/login/login_controller.dart';
 import 'package:itv/pages/appshop/appshop_page.dart';
@@ -76,7 +77,10 @@ final RouteList = [
   ),
   GetPage(
     name: '/webapp',
-    page: () => const Webapp(),
+    page: () => const WebappPage(),
+    binding: BindingsBuilder(() {
+      Get.put(WebappController());
+    }),
   ),
   GetPage(name: '/browser', page: () => const BrowserPage()),
   GetPage(name: '/wechat', page: () => const WeChat()),

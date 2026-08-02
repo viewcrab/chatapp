@@ -116,24 +116,17 @@ class AppshopPage extends GetView<MyAppController> {
     );
   }
 
-  /// 常用应用项（点击打开，loading 覆盖）
+  /// 常用应用项（点击直接跳 webapp，减号移除常用）
   Widget _buildFavoriteItem(Map<String, dynamic> fav) {
     final appId = fav['app_id'].toString();
     final appName = fav['app_name']?.toString() ?? '';
     final iconUrl = controller.iconUrl(fav['icon_file_id']?.toString());
-    final bool loading = controller.loadingAppIds[appId] ?? false;
 
     return GestureDetector(
-      onTap: loading
-          ? null
-          : () {
-              controller.openApp({
-                'id': appId,
-                'appCode': fav['app_code'],
-                'appName': appName,
-                'iconFileId': fav['icon_file_id'],
-              });
-            },
+      onTap: () {
+        Get.toNamed('/webapp',
+            arguments: {'appId': appId, 'appName': appName});
+      },
       child: Stack(
         children: [
           Column(
@@ -164,30 +157,15 @@ class AppshopPage extends GetView<MyAppController> {
               ),
             ],
           ),
-          if (loading)
-            Positioned.fill(
-              child: Center(
-                child: SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(Colors.blue),
-                  ),
-                ),
-              ),
-            ),
           // 右上角减号：从常用移除
           Positioned(
             right: 0,
             top: 0,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: loading
-                  ? null
-                  : () {
-                      controller.removeFromFavorites(appId);
-                    },
+              onTap: () {
+                controller.removeFromFavorites(appId);
+              },
               child: Container(
                 padding: const EdgeInsets.all(3),
                 decoration: const BoxDecoration(
@@ -219,7 +197,8 @@ class AppshopPage extends GetView<MyAppController> {
         GestureDetector(
           onTap: () {
             if (isFav) {
-              controller.openApp(app);
+              Get.toNamed('/webapp',
+                  arguments: {'appId': appId, 'appName': appName});
             } else {
               controller.addToFavorites(app);
             }

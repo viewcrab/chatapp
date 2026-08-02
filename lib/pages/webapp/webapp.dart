@@ -1,135 +1,166 @@
+// lib/pages/webapp/webapp.dart
 import 'package:flutter/material.dart';
-import 'package:webview_flutter/webview_flutter.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:itv/utils/edit_html.dart';
 import 'package:get/get.dart';
+import 'package:webview_flutter/webview_flutter.dart';
+import 'webapp_controller.dart';
 
-/// Webapp 页面（重构后支持 url / local 两种加载方式）
+/// WebappPage：应用打开页面（GetX GetView 模式）
 ///
-/// 通过 Get.arguments 传参：
-///   { type: 'url' | 'local', target, appId, appName }
-/// - url 类型：loadRequest 加载远程 url
-/// - local 类型：loadFile 加载本地 index.html，并注入 APP.js
-class Webapp extends StatefulWidget {
-  const Webapp({super.key});
-
-  @override
-  State<Webapp> createState() => _WebappState();
-}
-
-class _WebappState extends State<Webapp> {
-  late final WebViewController controller;
-  double loadingProgress = 0;
-  bool isLoading = true;
-  bool isReady = false; // controller 初始化完成
-
-  @override
-  void initState() {
-    super.initState();
-    _initController();
-  }
-
-  Future<void> _initController() async {
-    final args = Get.arguments is Map ? Get.arguments as Map<String, dynamic> : <String, dynamic>{};
-    final type = args['type']?.toString() ?? 'url';
-    final target = args['target']?.toString() ?? '';
-
-    controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setBackgroundColor(const Color(0x00000000))
-      ..setNavigationDelegate(
-        NavigationDelegate(
-          onProgress: (int progress) {
-            setState(() {
-              loadingProgress = progress / 100;
-              isLoading = progress < 100;
-            });
-          },
-          onPageStarted: (String url) {
-            setState(() => isLoading = true);
-          },
-          onPageFinished: (String url) {
-            setState(() => isLoading = false);
-          },
-          onWebResourceError: (WebResourceError error) {
-            debugPrint('Web资源错误: ${error.description}');
-          },
-        ),
-      )
-      ..addJavaScriptChannel(
-        'Flutter',
-        onMessageReceived: (JavaScriptMessage message) async {
-          if (message.message == 'finish') {
-            Get.back();
-          }
-          if (message.message == 'scan') {
-            final res = await Get.toNamed('/scanner');
-            if (res is String) {
-              sendScanResult(res);
-            }
-          }
-        },
-      );
-
-    if (type == 'local') {
-      // 本地 index.html：注入 APP.js 后加载
-      final directory = await getApplicationDocumentsDirectory();
-      final appJsPath = '${directory.path}/app/APP.js';
-      try {
-        await EditHtml.saveDocJs(appJsPath);
-        await EditHtml.injectAfterTitle(target, appJsPath);
-      } catch (e) {
-        debugPrint('注入 APP.js 失败: $e');
-      }
-      await controller.loadFile(target);
-    } else {
-      // 远程 url
-      await controller.loadRequest(Uri.parse(target));
-    }
-
-    if (mounted) {
-      setState(() => isReady = true);
-    }
-  }
-
-  // 向 HTML 发送扫码结果
-  void sendScanResult(String message) {
-    controller.runJavaScript("actionQrCodeData('$message');");
-  }
+/// 由 MyAppView / AppshopPage 跳转，arguments 只需传 { appId, appName }。
+/// 版本检查 / 下载 / 解压 / DB 回写 / WebView 加载全部在 WebappController 内完成。
+/// 页面根据 controller.state 渲染：loading / 下载进度 / 错误重试 / WebView。
+class WebappPage extends GetView<WebappController> {
+  const WebappPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Column(
-        children: [
-          // 顶部状态栏区域
-          Container(
-            color: Colors.blue,
-            height: MediaQuery.of(context).padding.top,
-          ),
-          // 内容区
-          Expanded(
-            child: Stack(
-              children: [
-                isReady
-                    ? WebViewWidget(controller: controller)
-                    : const Center(child: CircularProgressIndicator()),
-                if (isLoading)
-                  LinearProgressIndicator(
-                    value: loadingProgress,
-                    backgroundColor: Colors.grey[300],
-                    valueColor:
-                        const AlwaysStoppedAnimation<Color>(Colors.deepPurple),
-                  ),
-              ],
+    return Obx(() {
+      // 首次页面加载完成后永久全屏（之后 webview 内部导航不再回到带 AppBar 的状态）
+      final bool loaded = controller.firstPageLoaded.value;
+      return Scaffold(
+        appBar: loaded
+            ? null
+            : AppBar(
+                title: Text(
+                  controller.appName,
+                  style: const TextStyle(color: Colors.white),
+                ),
+                backgroundColor: Colors.blue,
+                leading: IconButton(
+                  icon: const Icon(Icons.arrow_back, color: Colors.white),
+                  onPressed: () => Get.back(),
+                ),
+              ),
+        body: loaded ? _buildFullscreen(context) : SafeArea(child: _buildBody()),
+      );
+    });
+  }
+
+  /// 全屏 WebView（加载成功后），左上角保留半透明返回按钮
+  Widget _buildFullscreen(BuildContext context) {
+    return Stack(
+      children: [
+        WebViewWidget(controller: controller.webController!),
+        Positioned(
+          top: MediaQuery.of(context).padding.top + 8,
+          left: 8,
+          child: GestureDetector(
+            onTap: () => Get.back(),
+            child: Container(
+              padding: const EdgeInsets.all(8),
+              decoration: const BoxDecoration(
+                color: Colors.black38,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.arrow_back,
+                color: Colors.white,
+                size: 20,
+              ),
             ),
           ),
-          // 底部导航栏区域
-          Container(
-            color: Colors.white,
-            height: MediaQuery.of(context).padding.bottom,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBody() {
+    return Obx(() {
+      switch (controller.state.value) {
+        case AppLoadState.ready:
+          return _buildWebView();
+        case AppLoadState.downloading:
+          return _buildDownloading();
+        case AppLoadState.error:
+          return _buildError();
+        default:
+          // checking / extracting / loadingWebView
+          return _buildLoading();
+      }
+    });
+  }
+
+  /// WebView 就绪后的内容（含页面内部加载进度条）
+  Widget _buildWebView() {
+    return Stack(
+      children: [
+        WebViewWidget(controller: controller.webController!),
+        if (controller.webLoading.value)
+          LinearProgressIndicator(
+            value: controller.webViewProgress.value,
+            backgroundColor: Colors.grey[300],
+            valueColor: const AlwaysStoppedAnimation<Color>(Colors.blue),
           ),
+      ],
+    );
+  }
+
+  /// 检查 / 解压 / 加载中
+  Widget _buildLoading() {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const CircularProgressIndicator(),
+          const SizedBox(height: 16),
+          Obx(() => Text(
+                controller.statusText.value,
+                style: const TextStyle(color: Colors.grey, fontSize: 14),
+              )),
         ],
+      ),
+    );
+  }
+
+  /// 下载中（带百分比进度条）
+  Widget _buildDownloading() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 40),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Obx(() => Text(
+                  controller.statusText.value,
+                  style: const TextStyle(
+                      fontSize: 16, fontWeight: FontWeight.w500),
+                )),
+            const SizedBox(height: 16),
+            Obx(() => LinearProgressIndicator(
+                  value: controller.progress.value,
+                  backgroundColor: Colors.grey[300],
+                  valueColor:
+                      const AlwaysStoppedAnimation<Color>(Colors.blue),
+                )),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// 错误页（带重试按钮）
+  Widget _buildError() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.error_outline, size: 56, color: Colors.red.shade300),
+            const SizedBox(height: 16),
+            Obx(() => Text(
+                  controller.errorMsg.value,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.grey, fontSize: 14),
+                )),
+            const SizedBox(height: 24),
+            ElevatedButton.icon(
+              onPressed: controller.retry,
+              icon: const Icon(Icons.refresh),
+              label: const Text('重试'),
+            ),
+          ],
+        ),
       ),
     );
   }

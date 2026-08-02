@@ -84,69 +84,43 @@ class MyAppView extends StatelessWidget {
     );
   }
 
-  /// 常用应用项（点击打开，loading 覆盖）
+  /// 常用应用项（点击直接跳 webapp，由 webapp 负责版本检查/下载/打开）
   Widget _buildFavoriteItem(Map<String, dynamic> fav) {
     final MyAppController c = Get.find<MyAppController>();
     final appId = fav['app_id'].toString();
     final appName = fav['app_name']?.toString() ?? '';
     final iconUrl = c.iconUrl(fav['icon_file_id']?.toString());
-    final bool loading = c.loadingAppIds[appId] ?? false;
 
     return GestureDetector(
-      onTap: loading
-          ? null
-          : () {
-              // 构造 NestJS app 结构供 openApp 使用
-              c.openApp({
-                'id': appId,
-                'appCode': fav['app_code'],
-                'appName': appName,
-                'iconFileId': fav['icon_file_id'],
-              });
-            },
-      child: Stack(
+      onTap: () {
+        Get.toNamed('/webapp',
+            arguments: {'appId': appId, 'appName': appName});
+      },
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Image.network(
-                  iconUrl,
-                  width: 48,
-                  height: 48,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Image.asset(
-                    'assets/logo_round.png',
-                    width: 48,
-                    height: 48,
-                    fit: BoxFit.cover,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                appName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style:
-                    const TextStyle(fontSize: 11, color: Color(0xff333333)),
-              ),
-            ],
-          ),
-          if (loading)
-            Positioned.fill(
-              child: Center(
-                child: SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(Colors.blue),
-                  ),
-                ),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Image.network(
+              iconUrl,
+              width: 48,
+              height: 48,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => Image.asset(
+                'assets/logo_round.png',
+                width: 48,
+                height: 48,
+                fit: BoxFit.cover,
               ),
             ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            appName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 11, color: Color(0xff333333)),
+          ),
         ],
       ),
     );
