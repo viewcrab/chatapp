@@ -405,8 +405,9 @@ class WebSocketService extends GetxService {
     };
   }
 
-  // 发送 WebRTC 连接请求
-  Future<dynamic> sendWebRTCConnectRequest(String to) {
+  // 发送 WebRTC 连接请求（发起方调用，Future 在对方接受/拒绝/超时后完成）
+  Future<dynamic> sendWebRTCConnectRequest(String to,
+      {String callType = 'video'}) {
     final completer = Completer<dynamic>();
 
     if (!isConnected.value || _socket == null) {
@@ -414,71 +415,88 @@ class WebSocketService extends GetxService {
       return completer.future;
     }
 
-    final timeout = Timer(Duration(seconds: 5), () {
-      completer.completeError(Exception('Request timeout'));
-    });
-
+    late Timer timeout;
     void handleResponse(dynamic data) {
       timeout.cancel();
-      _socket?.off('webrtc:connect', handleResponse);
+      _socket?.off('webrtc:response', handleResponse);
       completer.complete(data);
     }
 
-    _socket!.on('webrtc:connect', handleResponse);
-    _socket!.emit('webrtc:connect', {'to': to});
+    timeout = Timer(const Duration(seconds: 45), () {
+      _socket?.off('webrtc:response', handleResponse);
+      completer.completeError(Exception('Request timeout'));
+    });
+
+    _socket!.on('webrtc:response', handleResponse);
+    _socket!.emit('webrtc:connect', {'to': to, 'callType': callType});
 
     return completer.future;
   }
 
-  // 发送 WebRTC 连接响应
-  void sendWebRTCConnectResponse(String to, bool accepted) {
-    send('webrtc:response', {'to': to, 'accepted': accepted});
+  // 发送 WebRTC 连接响应（接收方调用）
+  void sendWebRTCConnectResponse(String to, bool accepted, {String? reason}) {
+    send('webrtc:response', {
+      'to': to,
+      'accepted': accepted,
+      if (reason != null) 'reason': reason,
+    });
   }
 
-  // 发送 WebRTC 信令消息
+  // 发送 WebRTC 信令消息（offer/answer/ice-candidate）
   void sendWebRTCSignal(String to, String type, dynamic signal) {
     send('webrtc', {'to': to, 'type': type, 'signal': signal});
   }
 
-  // 添加 WebRTC 消息监听器
+  // 发送 WebRTC 挂断通知
+  void sendWebRTCEnd(String to, int duration) {
+    send('webrtc:end', {'to': to, 'duration': duration});
+  }
+
+  // 监听 WebRTC 信令消息（offer/answer/ice-candidate）
   Function() onWebRTCMessage(Function(dynamic) listener) {
-    void handleMessage(dynamic data) {
-      if (data['type'] == 'webrtc') {
-        listener(data);
-      }
-    }
-
-    _messageListeners.add(handleMessage);
+    if (_socket == null) return () {};
+    _socket!.on('webrtc', (data) => listener(data));
     return () {
-      _messageListeners.remove(handleMessage);
+      _socket?.off('webrtc');
     };
   }
 
-  // 添加 WebRTC 连接请求监听器
+  // 监听 WebRTC 连接请求（接收方监听来电）
   Function() onWebRTCConnectRequest(Function(dynamic) listener) {
-    void handleMessage(dynamic data) {
-      if (data['type'] == 'REQUEST') {
+    if (_socket == null) return () {};
+    void handler(dynamic data) {
+      if (data is Map && data['type'] == 'REQUEST') {
         listener(data);
       }
     }
 
-    _messageListeners.add(handleMessage);
+    _socket!.on('webrtc:connect', handler);
     return () {
-      _messageListeners.remove(handleMessage);
+      _socket?.off('webrtc:connect', handler);
     };
   }
 
-  // 添加 WebRTC 连接响应监听器
+  // 监听 WebRTC 连接响应（保留兼容）
   Function() onWebRTCConnectResponse(Function(dynamic) listener) {
-    void handleMessage(dynamic data) {
-      if (data['type'] == 'RESPONSE') {
+    if (_socket == null) return () {};
+    void handler(dynamic data) {
+      if (data is Map && data['type'] == 'RESPONSE') {
         listener(data);
       }
     }
 
-    _messageListeners.add(handleMessage);
+    _socket!.on('webrtc:response', handler);
     return () {
-      _messageListeners.remove(handleMessage);
+      _socket?.off('webrtc:response', handler);
+    };
+  }
+
+  // 监听 WebRTC 挂断通知
+  Function() onWebRTCEnd(Function(dynamic) listener) {
+    if (_socket == null) return () {};
+    _socket!.on('webrtc:end', (data) => listener(data));
+    return () {
+      _socket?.off('webrtc:end');
     };
   }
 

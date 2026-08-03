@@ -21,6 +21,8 @@ import 'package:itv/pages/user/info/user_info.dart';
 import 'package:itv/pages/user/code/user_code.dart';
 import 'package:itv/pages/user/setting/user_setting.dart';
 import 'package:itv/pages/chat/chat_page.dart';
+import 'package:itv/pages/call/call_page.dart';
+import 'package:itv/pages/call/call_controller.dart';
 import 'package:get/get.dart'; // 引入 GetX
 import 'package:itv/global/global.dart';
 import './watch_router.dart';
@@ -119,5 +121,18 @@ final RouteList = [
     name: '/chat',
     page: () => const ChatPage(),
     transition: Transition.rightToLeft,
+  ),
+  // 通话页面：arguments 由发起方传入 { receiverId, receiverName, callType, direction:'outgoing' }
+  //                由来电监听传入 { from, fromName, callType, direction:'incoming' }
+  GetPage(
+    name: '/call',
+    page: () => const CallPage(),
+    transition: Transition.fadeIn,
+    binding: BindingsBuilder(() {
+      // 防止重复 put 触发旧实例 onClose 误销毁（与 /login 同模式）
+      if (!Get.isRegistered<CallController>()) {
+        Get.put(CallController(), permanent: false);
+      }
+    }),
   ),
 ];

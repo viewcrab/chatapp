@@ -66,6 +66,7 @@ dependencies:
   socket_io_client: ^3.1.6
   url_launcher: ^6.3.1
   universal_io: ^2.3.1
+  flutter_webrtc: ^0.12.12
 
 dev_dependencies:
   flutter_test:

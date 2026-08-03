@@ -4,6 +4,7 @@ import 'package:get_storage/get_storage.dart';
 import 'package:itv/controllers/auth_controller.dart';
 import 'package:itv/service/desktop_shortcut_service.dart';
 import 'package:itv/service/web_socket_service.dart';
+import 'package:itv/pages/call/call_controller.dart';
 import './routes/routes.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'lang/app_localizations.dart';
@@ -95,7 +96,20 @@ class MyApp extends StatelessWidget {
       navigatorObservers: [routeObserver],
       initialBinding: BindingsBuilder(() {
         Get.put(AuthController(), permanent: true);
-        Get.put<WebSocketService>(WebSocketService(), permanent: true);
+        final ws = Get.put<WebSocketService>(WebSocketService(), permanent: true);
+        // 全局来电监听：收到对方 webrtc:connect REQUEST 时跳转到 /call
+        // 不导入 CallController 避免循环依赖，由 /call 路由 binding 自行创建
+        // 双重防重导航：CallController 已注册 + 当前路由为 /call
+        ws.onWebRTCConnectRequest((data) {
+          if (Get.isRegistered<CallController>()) return;
+          if (Get.currentRoute == '/call') return;
+          Get.toNamed('/call', arguments: {
+            'from': data['from'],
+            'fromName': data['fromName'] ?? data['from'],
+            'callType': data['callType'] ?? 'video',
+            'direction': 'incoming',
+          });
+        });
       }),
       defaultTransition: Transition.rightToLeft,
       routingCallback: handleRouting,

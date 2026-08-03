@@ -263,6 +263,72 @@ class ChatPage extends GetView<ChatController> {
     );
   }
 
+  // ==================== 通话菜单 ====================
+
+  /// + 号点击：弹出底部菜单选「视频通话 / 语音通话」
+  void _showCallMenu() {
+    Get.bottomSheet(
+      Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 8),
+              Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade300,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 16),
+              ListTile(
+                leading: const Icon(Icons.videocam, color: Colors.blue, size: 28),
+                title: const Text('视频通话'),
+                onTap: () {
+                  Get.back();
+                  _startCall('video');
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.phone, color: Colors.green, size: 28),
+                title: const Text('语音通话'),
+                onTap: () {
+                  Get.back();
+                  _startCall('audio');
+                },
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        ),
+      ),
+      backgroundColor: Colors.transparent,
+    );
+  }
+
+  void _startCall(String callType) {
+    final userId = controller.peerUserId;
+    final userName = controller.peerUserName;
+    if (userId.isEmpty) {
+      Get.snackbar('提示', '请先选择聊天对象',
+          snackPosition: SnackPosition.BOTTOM);
+      return;
+    }
+    Get.toNamed('/call', arguments: {
+      'receiverId': userId,
+      'receiverName': userName,
+      'callType': callType,
+      'direction': 'outgoing',
+    });
+  }
+
   // ==================== 输入栏 ====================
 
   Widget _buildInputBar(BuildContext context) {
@@ -280,6 +346,21 @@ class ChatPage extends GetView<ChatController> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
+            // 微信风格 + 号：点击弹出视频/语音通话菜单
+            GestureDetector(
+              onTap: _showCallMenu,
+              child: Container(
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade100,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.add_circle, color: Colors.blue, size: 22),
+              ),
+            ),
+            const SizedBox(width: 8),
             // 录音按钮（长按录音）
             GestureDetector(
               onLongPressStart: (_) => controller.startRecording(),
