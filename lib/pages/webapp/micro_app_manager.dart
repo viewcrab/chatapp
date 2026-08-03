@@ -1,5 +1,5 @@
 // lib/pages/webapp/micro_app_manager.dart
-import 'dart:io';
+import 'package:universal_io/io.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'micro_app_instance.dart';

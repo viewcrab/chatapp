@@ -1,5 +1,5 @@
 // controllers/my_app_controller.dart
-import 'dart:io';
+import 'package:universal_io/io.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:itv/api/app_nestjs.api.dart';

@@ -93,6 +93,10 @@ flutter clean
 # 2. 重新获取依赖
 flutter pub get
 
+# 添加一个包
+flutter pub add http
+
+
 # 3. 运行项目
 flutter run
 

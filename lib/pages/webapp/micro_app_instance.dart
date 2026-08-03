@@ -1,6 +1,6 @@
 // lib/pages/webapp/micro_app_instance.dart
 import 'dart:convert';
-import 'dart:io';
+import 'package:universal_io/io.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:path_provider/path_provider.dart';

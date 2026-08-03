@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'package:universal_io/io.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:itv/global/global.dart';
 import 'package:itv/config/config.dart';

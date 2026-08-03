@@ -1,5 +1,5 @@
 // lib/utils/long_press_menu.dart
-import 'dart:io';
+import 'package:universal_io/io.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:itv/service/desktop_shortcut_service.dart';
