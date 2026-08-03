@@ -3,12 +3,33 @@ import 'package:get/get.dart';
 import 'chat_controller.dart';
 
 /// 聊天页面
-class ChatPage extends GetView<ChatController> {
+class ChatPage extends StatefulWidget {
   const ChatPage({super.key});
 
   @override
+  State<ChatPage> createState() => _ChatPageState();
+}
+
+class _ChatPageState extends State<ChatPage> {
+  late ChatController controller;
+  final TextEditingController _textCtrl = TextEditingController();
+  // 输入模式：false=文本输入框，true=按住说话按钮
+  bool _isVoiceMode = false;
+
+  @override
+  void initState() {
+    super.initState();
+    controller = Get.put(ChatController());
+  }
+
+  @override
+  void dispose() {
+    _textCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    Get.put(ChatController());
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -263,6 +284,131 @@ class ChatPage extends GetView<ChatController> {
     );
   }
 
+  // ==================== 输入栏 ====================
+
+  /// 新布局（微信风格）：
+  ///   [ 文本框 / 按住说话 ]  [ 语音/键盘切换 ]  [ + 号 ]
+  /// - +号在右边（点击弹出视频/语音通话菜单）
+  /// - 右边只放一个切换输入框和语音的按钮（无发送按钮，文本走键盘"发送"键提交）
+  Widget _buildInputBar(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: Colors.grey.shade200)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            // 切换按钮：语音模式 → 显示键盘图标；文本模式 → 显示语音图标
+            _buildSwitchButton(),
+            const SizedBox(width: 8),
+            // 中间：文本框 或 按住说话
+            Expanded(
+              child: _isVoiceMode ? _buildHoldToTalk() : _buildTextField(),
+            ),
+            
+            const SizedBox(width: 8),
+            // +号（最右）：点击弹出视频/语音通话菜单
+            GestureDetector(
+              onTap: _showCallMenu,
+              child: Container(
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade100,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.add_circle, color: Colors.blue, size: 22),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// 文本输入框
+  Widget _buildTextField() {
+    return Container(
+      constraints: const BoxConstraints(minHeight: 40, maxHeight: 100),
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade100,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: TextField(
+        controller: _textCtrl,
+        maxLines: 4,
+        minLines: 1,
+        textInputAction: TextInputAction.send,
+        onSubmitted: (val) {
+          if (val.trim().isNotEmpty) {
+            controller.sendText(val);
+            _textCtrl.clear();
+          }
+        },
+        decoration: const InputDecoration(
+          hintText: '请输入消息...',
+          border: InputBorder.none,
+          isDense: true,
+          contentPadding: EdgeInsets.symmetric(vertical: 10),
+        ),
+      ),
+    );
+  }
+
+  /// 按住说话按钮（语音模式下显示）
+  Widget _buildHoldToTalk() {
+    return GestureDetector(
+      onLongPressStart: (_) => controller.startRecording(),
+      onLongPressEnd: (_) => controller.stopRecordingAndSend(),
+      onLongPressCancel: () => controller.cancelRecording(),
+      child: Obx(() {
+        final recording = controller.isRecording.value;
+        return Container(
+          height: 40,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: recording ? Colors.red.shade100 : Colors.grey.shade100,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: recording
+              ? Text(
+                  '松开发送 · ${controller.recordingDuration.value}"',
+                  style: TextStyle(color: Colors.red.shade700, fontSize: 14),
+                )
+              : const Text('按住说话',
+                  style: TextStyle(color: Colors.black54, fontSize: 14)),
+        );
+      }),
+    );
+  }
+
+  /// 语音/键盘切换按钮
+  Widget _buildSwitchButton() {
+    return GestureDetector(
+      onTap: () => setState(() => _isVoiceMode = !_isVoiceMode),
+      child: Container(
+        width: 40,
+        height: 40,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: Colors.grey.shade100,
+          shape: BoxShape.circle,
+        ),
+        child: Icon(
+          _isVoiceMode ? Icons.keyboard : Icons.mic,
+          color: Colors.blue,
+          size: 20,
+        ),
+      ),
+    );
+  }
+
   // ==================== 通话菜单 ====================
 
   /// + 号点击：弹出底部菜单选「视频通话 / 语音通话」
@@ -327,117 +473,6 @@ class ChatPage extends GetView<ChatController> {
       'callType': callType,
       'direction': 'outgoing',
     });
-  }
-
-  // ==================== 输入栏 ====================
-
-  Widget _buildInputBar(BuildContext context) {
-    final textCtrl = TextEditingController();
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border(
-            top: BorderSide(color: Colors.grey.shade200)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            // 微信风格 + 号：点击弹出视频/语音通话菜单
-            GestureDetector(
-              onTap: _showCallMenu,
-              child: Container(
-                width: 40,
-                height: 40,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade100,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(Icons.add_circle, color: Colors.blue, size: 22),
-              ),
-            ),
-            const SizedBox(width: 8),
-            // 录音按钮（长按录音）
-            GestureDetector(
-              onLongPressStart: (_) => controller.startRecording(),
-              onLongPressEnd: (_) => controller.stopRecordingAndSend(),
-              onLongPressCancel: () => controller.cancelRecording(),
-              child: Container(
-                width: 40,
-                height: 40,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade100,
-                  shape: BoxShape.circle,
-                ),
-                child: Obx(() => controller.isRecording.value
-                    ? Text('${controller.recordingDuration.value}"',
-                        style: const TextStyle(
-                            color: Colors.red, fontSize: 11))
-                    : const Icon(Icons.mic, color: Colors.blue, size: 20)),
-              ),
-            ),
-            const SizedBox(width: 8),
-            // 文本输入框
-            Expanded(
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 40, maxHeight: 100),
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade100,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: TextField(
-                  controller: textCtrl,
-                  maxLines: 4,
-                  minLines: 1,
-                  textInputAction: TextInputAction.send,
-                  onSubmitted: (val) {
-                    if (val.trim().isNotEmpty) {
-                      controller.sendText(val);
-                      textCtrl.clear();
-                    }
-                  },
-                  decoration: const InputDecoration(
-                    hintText: '请输入消息...',
-                    border: InputBorder.none,
-                    isDense: true,
-                    contentPadding: EdgeInsets.symmetric(vertical: 10),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            // 发送按钮
-            SizedBox(
-              height: 40,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.blue,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                ),
-                onPressed: () {
-                  final val = textCtrl.text;
-                  if (val.trim().isNotEmpty) {
-                    controller.sendText(val);
-                    textCtrl.clear();
-                  }
-                },
-                child: const Text('发送'),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 
   // ==================== 时间格式化 ====================
