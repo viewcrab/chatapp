@@ -33,8 +33,15 @@ class CallPage extends GetView<CallController> {
     return Stack(
       children: [
         // 远程视频全屏（renderer 为 null 时返回深色占位，不会崩溃）
+        // 必须用 Obx 包裹：remoteRenderer 在 startCall/acceptCall 的
+        // _ensureRenderers 中才创建，晚于页面首次 build。若不响应式重建，
+        // _buildRemoteVideo 会一直停在 renderer==null 的占位 Container，
+        // 即使 srcObject 已设置也看不到远端画面（音频仍能正常播放）。
         Positioned.fill(
-          child: _buildRemoteVideo(),
+          child: Obx(() {
+            controller.callState.value; // 依赖 callState 触发重建
+            return _buildRemoteVideo();
+          }),
         ),
         // 来电/呼出未接通时，在视频层上方显示头像 + 名称覆盖层
         // （incoming 状态 renderer 尚未初始化，outgoing 远端流未到达）

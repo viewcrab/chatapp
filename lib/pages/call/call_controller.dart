@@ -39,6 +39,13 @@ class CallController extends GetxController {
   Function()? _unsubscribeMessage;
   Function()? _unsubscribeEnd;
 
+  // 接收方 PC 尚未创建时（acceptCall 中权限/渲染器/媒体获取进行中），
+  // 早到的 offer / ice-candidate 需缓存，等 PC 就绪后回放，否则会因
+  // _pc 为 null 被 setRemoteDescription 的 ?. 静默丢弃，导致永远不回 answer。
+  bool _pcReady = false;
+  Map<String, dynamic>? _pendingOffer;
+  final List<Map<String, dynamic>> _pendingCandidates = [];
+
   @override
   void onInit() {
     super.onInit();
@@ -114,14 +121,23 @@ class CallController extends GetxController {
       try {
         if (type == 'offer') {
           // 接收方收到 offer → setRemoteDescription + createAnswer
-          await _webrtc.setRemoteDescription(Map<String, dynamic>.from(signal));
-          final answer = await _webrtc.createAnswer();
-          await _webrtc.setLocalDescription(answer);
-          _ws.sendWebRTCSignal(data['from'].toString(), 'answer', answer.toMap());
+          // 若 PC 尚未就绪（acceptCall 异步初始化中），先缓存，待 PC 就绪后回放
+          final offer = Map<String, dynamic>.from(signal);
+          if (!_pcReady) {
+            _pendingOffer = offer;
+            debugPrint('[CALL] offer 早于 PC 就绪，已缓存');
+          } else {
+            await _handleOffer(offer, from: data['from'].toString());
+          }
         } else if (type == 'answer') {
           await _webrtc.setRemoteDescription(Map<String, dynamic>.from(signal));
         } else if (type == 'ice-candidate') {
-          await _webrtc.addIceCandidate(Map<String, dynamic>.from(signal));
+          final candidate = Map<String, dynamic>.from(signal);
+          if (!_pcReady) {
+            _pendingCandidates.add(candidate);
+          } else {
+            await _webrtc.addIceCandidate(candidate);
+          }
         }
       } catch (e) {
         debugPrint('[CALL] 处理信令失败: $e');
@@ -130,6 +146,36 @@ class CallController extends GetxController {
     _unsubscribeEnd = _ws.onWebRTCEnd((_) {
       _endCallInternal(notifyRemote: false);
     });
+  }
+
+  /// 处理远端 offer：setRemoteDescription + createAnswer + setLocalDescription + 回送 answer
+  Future<void> _handleOffer(Map<String, dynamic> offer,
+      {required String from}) async {
+    await _webrtc.setRemoteDescription(offer);
+    final answer = await _webrtc.createAnswer();
+    await _webrtc.setLocalDescription(answer);
+    _ws.sendWebRTCSignal(from, 'answer', answer.toMap());
+  }
+
+  /// PC 就绪后回放在 PC 创建前到达的 offer / ice-candidate
+  Future<void> _flushPendingSignaling() async {
+    if (_pendingOffer != null) {
+      final offer = _pendingOffer!;
+      _pendingOffer = null;
+      // 用 remoteUser 作为 from 兜底（answer 应回送给对方）
+      await _handleOffer(offer, from: remoteUser.value);
+    }
+    if (_pendingCandidates.isNotEmpty) {
+      final pending = List<Map<String, dynamic>>.from(_pendingCandidates);
+      _pendingCandidates.clear();
+      for (final c in pending) {
+        try {
+          await _webrtc.addIceCandidate(c);
+        } catch (e) {
+          debugPrint('[CALL] 回放缓存 candidate 失败: $e');
+        }
+      }
+    }
   }
 
   /// 请求通话所需的运行时权限（麦克风必选，视频通话额外需要相机）
@@ -169,6 +215,8 @@ class CallController extends GetxController {
         final stream = await _webrtc.getLocalStream(
             video: callType.value == CallType.video);
         _webrtc.addLocalTracks(stream);
+        _pcReady = true; // 发起方 PC 就绪，后续 answer / ice-candidate 可直接处理
+        await _flushPendingSignaling();
         final offer = await _webrtc.createOffer();
         await _webrtc.setLocalDescription(offer);
         _ws.sendWebRTCSignal(remoteUser.value, 'offer', offer.toMap());
@@ -200,8 +248,10 @@ class CallController extends GetxController {
       final stream = await _webrtc.getLocalStream(
           video: callType.value == CallType.video);
       _webrtc.addLocalTracks(stream);
-      // 等 offer 到达后处理（onWebRTCMessage 里）
+      _pcReady = true; // PC 就绪，可处理 offer / ice-candidate
       callState.value = CallState.outgoing; // 切到"连接中"
+      // 回放在 PC 创建前早到的 offer / ice-candidate（关键：避免 offer 被丢弃导致无 answer）
+      await _flushPendingSignaling();
     } catch (e) {
       _toast('获取媒体失败: $e');
       _ws.sendWebRTCConnectResponse(remoteUser.value, false, reason: '获取媒体失败');
@@ -231,6 +281,9 @@ class CallController extends GetxController {
     _timer?.cancel();
     _timer = null;
     _webrtc.close();
+    _pcReady = false;
+    _pendingOffer = null;
+    _pendingCandidates.clear();
     if (_renderersReady) {
       localRenderer?.srcObject = null;
       remoteRenderer?.srcObject = null;

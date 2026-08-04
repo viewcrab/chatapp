@@ -21,6 +21,8 @@ final Map<String, dynamic> _rtcConfig = {
 class WebRTCService {
   RTCPeerConnection? _pc;
   MediaStream? _localStream;
+  // 对端未随 track 携带 stream 时（部分浏览器/SDP 场景）自建并累积 track 的远端流
+  MediaStream? _remoteStream;
   bool _micMuted = false;
 
   // 回调
@@ -42,14 +44,17 @@ class WebRTCService {
     _pc!.onIceCandidate = (candidate) {
       onIceCandidate?.call(candidate);
     };
-    _pc!.onTrack = (event) {
+    _pc!.onTrack = (event) async {
       if (event.streams.isNotEmpty) {
         onRemoteStreamReady?.call(event.streams.first);
       } else {
-        // 对方客户端只发 track 未发 stream：
-        // MediaStream 是抽象类无法直接构造，依赖上层 track 也无法独立渲染视频，
-        // 这里只记录日志。现代 WebRTC 客户端（浏览器/Flutter）都会带 streams。
-        debugPrint('[WebRTC] 收到 track 但无 stream，kind=${event.track.kind}');
+        // 对端只发 track 未发 stream（部分浏览器/SDP 场景）：
+        // 累积到自建 MediaStream 并通知上层，否则视频 track 无法绑到渲染器。
+        _remoteStream ??= await createLocalMediaStream('remote');
+        await _remoteStream!.addTrack(event.track);
+        debugPrint(
+            '[WebRTC] track 无 stream，已累积到自建 stream: kind=${event.track.kind}');
+        onRemoteStreamReady?.call(_remoteStream!);
       }
     };
     _pc!.onConnectionState = (state) {
@@ -159,6 +164,7 @@ class WebRTCService {
       }
       _localStream = null;
     }
+    _remoteStream = null; // 远端 track 由 PC 持有，PC 关闭即释放，这里仅清引用
     if (_pc != null) {
       try {
         await _pc!.close();
