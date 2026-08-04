@@ -83,23 +83,10 @@ class WebSocketService extends GetxService {
         isConnected.value = true;
         _connecting = false;
         _reconnectAttempts = 0;
+        // 连接建立（含重连）后向服务端注册当前用户身份：
+        // _setUserInfo 补发已缓存的 info；sendCurrentUserInfo 处理已登录但未注册的情况
         _setUserInfo();
-        print('=======================222222=========');
-        sendUserInfo(
-          UserDetailItem(
-            id: authController.userInfo?.id ??
-                authController.id ??
-                authController.userInfo?.userCode ??
-                '',
-            userCode: authController.userInfo?.userCode ?? '',
-            name: authController.name ??
-                authController.nickName ??
-                authController.userInfo?.userCode ??
-                '',
-            avatar: authController.avatar,
-          ),
-          authController.token ?? '',
-        );
+        sendCurrentUserInfo();
       });
 
       _socket!.onDisconnect((_) {
@@ -191,6 +178,26 @@ class WebSocketService extends GetxService {
       'data': userInfoData.toJson(),
       'token': token,
     });
+  }
+
+  /// 用 authController 当前登录用户向 websocket 注册身份。
+  /// 登录成功 / 连接建立（含重连）时调用。未连接时 info 会缓存，连接后由 _setUserInfo 补发。
+  void sendCurrentUserInfo() {
+    sendUserInfo(
+      UserDetailItem(
+        id: authController.userInfo?.id ??
+            authController.id ??
+            authController.userInfo?.userCode ??
+            '',
+        userCode: authController.userInfo?.userCode ?? '',
+        name: authController.name ??
+            authController.nickName ??
+            authController.userInfo?.userCode ??
+            '',
+        avatar: authController.avatar,
+      ),
+      authController.token ?? '',
+    );
   }
 
   void _setUserInfo() {

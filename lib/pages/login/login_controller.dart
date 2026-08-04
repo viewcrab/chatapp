@@ -6,6 +6,7 @@ import 'package:itv/api/common.api.dart';
 import 'package:itv/controllers/auth_controller.dart';
 import 'package:itv/global/global.dart';
 import 'package:itv/models/user_model.dart';
+import 'package:itv/service/web_socket_service.dart';
 
 class LoginController extends GetxController {
   // ========== 表单相关 ==========
@@ -116,6 +117,9 @@ class LoginController extends GetxController {
         // 保存登录信息
         _saveLoginInfo();
         authController.saveUser(UserModel.fromJson(res['data']));
+        // 登录成功后立即向 websocket 注册用户身份
+        // （连接已建立则即时发送；未建立则缓存，连接后 onConnect->_setUserInfo 补发）
+        Get.find<WebSocketService>().sendCurrentUserInfo();
         Get.offAllNamed('home');
       } else {
         isLoading.value = false;
