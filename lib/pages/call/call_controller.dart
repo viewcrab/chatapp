@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:get/get.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:itv/service/webrtc_service.dart';
 import 'package:itv/service/web_socket_service.dart';
 
@@ -131,10 +132,32 @@ class CallController extends GetxController {
     });
   }
 
+  /// 请求通话所需的运行时权限（麦克风必选，视频通话额外需要相机）
+  /// 返回 true 表示全部已授权，false 表示被拒绝（已 toast 提示）
+  Future<bool> _ensurePermissions({required bool video}) async {
+    final mic = await Permission.microphone.request();
+    if (!mic.isGranted) {
+      _toast('需要麦克风权限才能通话');
+      return false;
+    }
+    if (video) {
+      final cam = await Permission.camera.request();
+      if (!cam.isGranted) {
+        _toast('需要相机权限才能进行视频通话');
+        return false;
+      }
+    }
+    return true;
+  }
+
   // ========== 发起方 ==========
   Future<void> startCall() async {
     callState.value = CallState.outgoing;
     try {
+      if (!await _ensurePermissions(video: callType.value == CallType.video)) {
+        _finish();
+        return;
+      }
       await _ensureRenderers();
       final response = await _ws.sendWebRTCConnectRequest(
         remoteUser.value,
@@ -166,6 +189,12 @@ class CallController extends GetxController {
   Future<void> acceptCall() async {
     _ws.sendWebRTCConnectResponse(remoteUser.value, true);
     try {
+      if (!await _ensurePermissions(video: callType.value == CallType.video)) {
+        _ws.sendWebRTCConnectResponse(remoteUser.value, false,
+            reason: '获取媒体失败');
+        _finish();
+        return;
+      }
       await _ensureRenderers();
       await _webrtc.initPeerConnection();
       final stream = await _webrtc.getLocalStream(
