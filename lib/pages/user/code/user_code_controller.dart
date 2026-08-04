@@ -3,7 +3,10 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:itv/api/common.api.dart';
+import 'package:itv/controllers/auth_controller.dart';
 import 'package:itv/global/global.dart';
+import 'package:itv/service/web_socket_service.dart';
 
 class UserCodeController extends GetxController {
   // 响应式状态
@@ -94,19 +97,7 @@ class UserCodeController extends GetxController {
     isLoading.value = true;
 
     try {
-      final prefs = await SharedPreferences.getInstance();
-
-      await prefs.remove('password');
-      await prefs.remove('rememberMe');
-      await prefs.remove('userCode');
-      await prefs.remove('userName');
-      await prefs.remove('parkCode');
-      await prefs.remove('orgId');
-
-      Global().updateParkCode('');
-      Global().updateOrgId('');
-      Global().updateUserCode('');
-      Global().updateUserName('');
+      await _clearLocalPrefs();
 
       Get.snackbar(
         '成功'.tr,
@@ -130,9 +121,26 @@ class UserCodeController extends GetxController {
     }
   }
 
-  Future<void> logout(BuildContext context) async {
-    if (isLoading.value ) return;
+  /// 清理本地保存的账号信息（SharedPreferences + Global 变量）
+  /// clearSavedAccount（切换用户）与 logout（退出登录）共用
+  Future<void> _clearLocalPrefs() async {
+    final prefs = await SharedPreferences.getInstance();
 
+    await prefs.remove('password');
+    await prefs.remove('rememberMe');
+    await prefs.remove('userCode');
+    await prefs.remove('userName');
+    await prefs.remove('parkCode');
+    await prefs.remove('orgId');
+
+    Global().updateParkCode('');
+    Global().updateOrgId('');
+    Global().updateUserCode('');
+    Global().updateUserName('');
+  }
+
+  Future<void> logout(BuildContext context) async {
+    if (isLoading.value) return;
 
     final res = await showCupertinoDialog<String>(
       context: context,
@@ -160,8 +168,32 @@ class UserCodeController extends GetxController {
       },
     );
 
-    if (res == 'ok') {
-      await clearSavedAccount();
+    if (res != 'ok') return;
+
+    isLoggingOut.value = true;
+    try {
+      // 1. best-effort 调后端清除 app_refresh_token（断网也要能退出，失败不阻塞）
+      try {
+        await CommonApi.logout();
+      } catch (e) {
+        print('退出登录接口失败: $e');
+      }
+      // 2. 通知后端移除在线状态并断开 websocket
+      //    clearUserInfo 发 CLEAR_USER_INFO + 清本地缓存；close 断开连接，
+      //    后端 handleDisconnect 兜底移除。下次登录时 connect() 会重建连接。
+      try {
+        final ws = Get.find<WebSocketService>();
+        ws.clearUserInfo();
+        ws.close();
+      } catch (_) {}
+      // 3. 清除 auth_controller（token + user 模型 + GetStorage）
+      try {
+        Get.find<AuthController>().clearUser();
+      } catch (_) {}
+      // 4. 清除本地保存的账号信息
+      await _clearLocalPrefs();
+    } finally {
+      isLoggingOut.value = false;
       Get.offAllNamed("/login");
     }
   }

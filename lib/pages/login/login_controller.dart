@@ -119,7 +119,12 @@ class LoginController extends GetxController {
         authController.saveUser(UserModel.fromJson(res['data']));
         // 登录成功后立即向 websocket 注册用户身份
         // （连接已建立则即时发送；未建立则缓存，连接后 onConnect->_setUserInfo 补发）
-        Get.find<WebSocketService>().sendCurrentUserInfo();
+        // 退出登录会 close() 掉 socket，这里在未连接时重建连接
+        final ws = Get.find<WebSocketService>();
+        if (!ws.isConnected.value) {
+          ws.connect();
+        }
+        ws.sendCurrentUserInfo();
         Get.offAllNamed('home');
       } else {
         isLoading.value = false;

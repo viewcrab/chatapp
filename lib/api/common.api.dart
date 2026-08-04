@@ -32,6 +32,13 @@ class CommonApi {
     return response.data;
   }
 
+  /// 退出登录：清除后端 user 表中的 app_refresh_token
+  /// http 拦截器自动带 x-access-token，无需手动传 token
+  static Future<Map<String, dynamic>> logout() async {
+    final response = await http.post('/api/user/logout');
+    return response.data;
+  }
+
   static Future<Map<String, dynamic>> getUserMessage({
     required String userCode
   }) async {
