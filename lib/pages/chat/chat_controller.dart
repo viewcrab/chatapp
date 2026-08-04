@@ -4,8 +4,12 @@ import 'package:universal_io/io.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' show ScrollController, WidgetsBinding, Curves;
 import 'package:get/get.dart';
+import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:record/record.dart';
+import 'package:itv/api/common.api.dart';
+import 'package:itv/config/config.dart';
 import 'package:itv/controllers/auth_controller.dart';
 import 'package:itv/service/web_socket_service.dart';
 /// 聊天消息类型
@@ -101,6 +105,11 @@ class ChatController extends GetxController {
   Function()? _wsListenerUnsub;
   Worker? _scrollWorker; // ever 订阅，需要在 onClose 中 dispose
 
+  // 录音 / 播放器实例（lazy 也可，这里随 controller 生命周期）
+  final AudioRecorder _recorder = AudioRecorder();
+  final AudioPlayer _player = AudioPlayer();
+  StreamSubscription? _playerSub;
+
   // 滚动控制器（供 UI 层 ListView 使用）
   late final ScrollController scrollController;
   // 加载更多前记录的滚动位置（参考 PC 端 useLayoutEffect 的保持位置逻辑）
@@ -164,6 +173,11 @@ class ChatController extends GetxController {
     _wsMessageSub?.cancel();
     _recordTimer?.cancel();
     _recordTimer = null;
+    // 释放录音 / 播放器
+    _playerSub?.cancel();
+    _playerSub = null;
+    _player.dispose();
+    _recorder.dispose();
     // 释放滚动控制器
     scrollController.dispose();
     super.onClose();
@@ -175,7 +189,7 @@ class ChatController extends GetxController {
     _wsListenerUnsub = webSocketService.onMessage((dynamic data) {
       try {
         if (data == null || data is! Map) return;
-        final map = Map<String, dynamic>.from(data as Map);
+        final map = Map<String, dynamic>.from(data);
         final type = map['type']?.toString();
 
         // 1) 对方发来的聊天消息 / 广播给我的消息
@@ -283,7 +297,6 @@ class ChatController extends GetxController {
     required int retryCount,
   }) async {
     try {
-      print('$myUserId $peerUserId');
       return await webSocketService.getChatHistory(
         myUserId,
         peerUserId,
@@ -336,7 +349,6 @@ class ChatController extends GetxController {
 
     try {
       final res = await _fetchChatHistoryWithRetry(retryCount: 0);
-      print(res);
       if (res == null) {
         hasMoreHistory.value = false;
         return;
@@ -504,7 +516,7 @@ class ChatController extends GetxController {
     }
   }
 
-  /// 停止录音并发送
+  /// 停止录音并发送：先上传转永久，再以 audio 消息发送
   Future<void> stopRecordingAndSend() async {
     if (!isRecording.value) return;
     final duration = recordingDuration.value;
@@ -522,6 +534,7 @@ class ChatController extends GetxController {
       return;
     }
 
+    // 本地临时消息先入列（audioUrl 待上传回填），sending=true
     final msg = ChatMessage(
       id: _genId(),
       content: path,
@@ -535,16 +548,21 @@ class ChatController extends GetxController {
       sending: true,
     );
     _appendMessage(msg);
+    shouldScrollToBottom.value = true;
 
     try {
-      // 发送：content 为本地路径（真实项目中应先上传得到 URL 再发送，然后传入 audioUrl）
-      // 用 sendChatMessage 统一封装，receiver 用对方用户 id
+      // 1) 上传语音到服务器并转永久，得到 /api/file/perm-stream/{id}
+      final audioUrl = await CommonApi.uploadAudioPermanent(File(path));
+      // 2) 回填本地消息的 audioUrl/content，便于上传完成即可本地试听
+      _updateMessageAudio(msg.id, audioUrl: audioUrl, content: audioUrl);
+      // 3) 经 WebSocket 发送语音消息（messageType=audio + audioUrl + duration）
       webSocketService.sendChatMessage(
-        path,
+        audioUrl,
         peerUserId,
         peerUserName,
         messageType: 'audio',
         duration: duration,
+        audioUrl: audioUrl,
       );
       // 等服务端 CHAT_MESSAGE_SUCCESS 再置为发送成功，这里不提前置位
     } catch (e) {
@@ -555,10 +573,14 @@ class ChatController extends GetxController {
     }
   }
 
-  /// 取消录音（滑出按钮范围）
+  /// 取消录音（滑出按钮范围）：丢弃录音文件，不入列不发送
   Future<void> cancelRecording() async {
     if (!isRecording.value) return;
-    await _doStopRecording();
+    try {
+      await _recorder.cancel();
+    } catch (e) {
+      debugPrint('[Chat] cancel 录音失败: $e');
+    }
     _recordTimer?.cancel();
     _recordTimer = null;
     isRecording.value = false;
@@ -566,28 +588,32 @@ class ChatController extends GetxController {
   }
 
   void _cleanupRecording() {
-    // 删除临时文件（可选：保留用于回放）
-    final p = _currentRecordPath;
-    if (p != null && File(p).existsSync()) {
-      try {
-        // File(p).deleteSync();
-      } catch (_) {}
-    }
+    // 临时文件保留用于回放（不复用），仅清空引用
     _currentRecordPath = null;
     _recordStartTime = null;
     recordingDuration.value = 0;
   }
 
-  /// 真正开始录音（预留接入 record 包）
+  /// 真正开始录音（record 包，输出 m4a/aac，格式由路径扩展名决定）
   Future<void> _doStartRecording(String path) async {
-    // TODO: 引入 record 包后，改为实际录音
-    // 这里写入空文件占位，确保路径存在
-    await File(path).create(recursive: true);
+    await _recorder.start(
+      const RecordConfig(
+        encoder: AudioEncoder.aacLc,
+        bitRate: 128000,
+        sampleRate: 44100,
+        numChannels: 1,
+      ),
+      path: path,
+    );
   }
 
-  /// 真正停止录音
+  /// 真正停止录音（返回输出路径）
   Future<void> _doStopRecording() async {
-    // TODO: 引入 record 包后，改为实际停止
+    try {
+      await _recorder.stop();
+    } catch (e) {
+      debugPrint('[Chat] stop 录音失败: $e');
+    }
   }
 
   // ==================== 语音播放 ====================
@@ -612,19 +638,44 @@ class ChatController extends GetxController {
     }
   }
 
-  /// 预留：真正开始播放（接入 just_audio 或 audioplayers 后替换实现）
+  /// 真正开始播放（just_audio）
   Future<void> _doPlay(ChatMessage msg) async {
-    // TODO: 接入 just_audio / audioplayers 播放
-    // 这里用 Timer 模拟播放完毕回调
-    final sec = (msg.duration ?? 1).clamp(1, 60);
-    await Future.delayed(Duration(seconds: sec));
-    if (_playingId.value == msg.id) {
-      _playingId.value = null;
+    final src = _resolveAudioUrl(msg);
+    if (src == null) {
+      debugPrint('[Chat] 语音消息无可播放地址');
+      return;
     }
+    await _player.stop();
+    await _player.setUrl(src);
+    _playerSub?.cancel();
+    _playerSub = _player.playerStateStream.listen((state) {
+      if (state.processingState == ProcessingState.completed) {
+        _player.stop();
+        if (_playingId.value == msg.id) _playingId.value = null;
+      }
+    });
+    await _player.play();
   }
 
   Future<void> _doStopPlay() async {
-    // TODO: 停止真实播放
+    await _player.stop();
+  }
+
+  /// 解析语音消息的可播放地址：
+  /// 优先 audioUrl（远程，若相对路径则拼 baseUrl）；回退 content（本地文件路径）
+  String? _resolveAudioUrl(ChatMessage msg) {
+    final url = msg.audioUrl;
+    if (url != null && url.isNotEmpty) {
+      if (url.startsWith('http://') || url.startsWith('https://')) return url;
+      // 相对路径（/api/file/perm-stream/{id}）拼接后端 baseUrl
+      final base = CONFIG['apiUrl']?.toString() ?? '';
+      return '$base$url';
+    }
+    final local = msg.content;
+    if (local.isNotEmpty && File(local).existsSync()) {
+      return local;
+    }
+    return null;
   }
 
   // ==================== 工具方法 ====================
@@ -660,6 +711,31 @@ class ChatController extends GetxController {
       isSelf: old.isSelf,
       sending: sending ?? old.sending,
       error: error ?? old.error,
+    );
+  }
+
+  /// 上传完成后回填本地消息的 audioUrl / content（保持 sending 状态不变，等 ACK）
+  void _updateMessageAudio(
+    String id, {
+    required String audioUrl,
+    required String content,
+  }) {
+    final idx = messages.indexWhere((m) => m.id == id);
+    if (idx < 0) return;
+    final old = messages[idx];
+    messages[idx] = ChatMessage(
+      id: old.id,
+      content: content,
+      type: old.type,
+      sender: old.sender,
+      receiver: old.receiver,
+      senderName: old.senderName,
+      audioUrl: audioUrl,
+      duration: old.duration,
+      timestamp: old.timestamp,
+      isSelf: old.isSelf,
+      sending: old.sending,
+      error: old.error,
     );
   }
 }

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'chat_controller.dart';
@@ -207,7 +209,7 @@ class _ChatPageState extends State<ChatPage> {
       borderRadius: BorderRadius.circular(10),
       boxShadow: [
         BoxShadow(
-          color: Colors.black.withOpacity(0.05),
+          color: Colors.black.withValues(alpha: 0.05),
           blurRadius: 3,
           offset: const Offset(0, 1),
         ),
@@ -224,34 +226,10 @@ class _ChatPageState extends State<ChatPage> {
   }
 
   Widget _buildAudioBubble(ChatMessage msg, bool isSelf, Color fg) {
-    final playing = controller.playingId == msg.id;
-    final dur = (msg.duration ?? 1).clamp(1, 60);
-    final width = 60.0 + (dur * 2.0).clamp(0, 120);
-
-    return InkWell(
-      onTap: () => controller.togglePlay(msg),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            playing ? Icons.pause : Icons.play_arrow,
-            color: fg,
-            size: 20,
-          ),
-          const SizedBox(width: 4),
-          // 宽度示意条
-          Container(
-            width: width,
-            height: 3,
-            decoration: BoxDecoration(
-              color: fg.withOpacity(0.3),
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Text('${dur}"', style: TextStyle(color: fg, fontSize: 12)),
-        ],
-      ),
+    return AudioBubble(
+      msg: msg,
+      fg: fg,
+      controller: controller,
     );
   }
 
@@ -492,5 +470,129 @@ class _ChatPageState extends State<ChatPage> {
         dt.day == yesterday.day;
     if (isYesterday) return '昨天 $hh:$mm';
     return '${dt.month}/${dt.day} $hh:$mm';
+  }
+}
+
+/// 语音消息气泡：点击播放/暂停，播放中显示跳动均衡器动效
+class AudioBubble extends StatefulWidget {
+  final ChatMessage msg;
+  final Color fg;
+  final ChatController controller;
+
+  const AudioBubble({
+    super.key,
+    required this.msg,
+    required this.fg,
+    required this.controller,
+  });
+
+  @override
+  State<AudioBubble> createState() => _AudioBubbleState();
+}
+
+class _AudioBubbleState extends State<AudioBubble>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _anim;
+
+  @override
+  void initState() {
+    super.initState();
+    _anim = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 700),
+    );
+  }
+
+  @override
+  void dispose() {
+    _anim.dispose();
+    super.dispose();
+  }
+
+  void _syncAnim(bool playing) {
+    if (playing && !_anim.isAnimating) {
+      _anim.repeat(reverse: true);
+    } else if (!playing && _anim.isAnimating) {
+      _anim.stop();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() {
+      final playing = widget.controller.playingId == widget.msg.id;
+      _syncAnim(playing);
+      final dur = (widget.msg.duration ?? 1).clamp(1, 60);
+      final barWidth = 60.0 + (dur * 2.0).clamp(0, 120);
+      return InkWell(
+        onTap: () => widget.controller.togglePlay(widget.msg),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              playing ? Icons.pause : Icons.play_arrow,
+              color: widget.fg,
+              size: 20,
+            ),
+            const SizedBox(width: 6),
+            // 播放中显示均衡器动效；否则显示静态长度条
+            playing
+                ? _Equalizer(animation: _anim, color: widget.fg)
+                : Container(
+                    width: barWidth,
+                    height: 3,
+                    decoration: BoxDecoration(
+                      color: widget.fg.withValues(alpha: 0.3),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+            const SizedBox(width: 8),
+            Text('$dur"',
+                style: TextStyle(color: widget.fg, fontSize: 12)),
+          ],
+        ),
+      );
+    });
+  }
+}
+
+/// 三根跳动竖条（播放指示）
+class _Equalizer extends AnimatedWidget {
+  final Color color;
+  const _Equalizer({required Animation<double> animation, required this.color})
+      : super(listenable: animation);
+
+  Animation<double> get _progress => listenable as Animation<double>;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 18,
+      height: 16,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          _bar(0.3, 0.7),
+          _bar(0.6, 1.0),
+          _bar(0.2, 0.5),
+        ],
+      ),
+    );
+  }
+
+  Widget _bar(double low, double high) {
+    // 0→1 周期里用正弦近似得到 0..1 的起伏，再映射到 [low, high]
+    final t = (_progress.value * math.pi).abs();
+    final v = (0.5 + 0.5 * math.sin(t * 2)).clamp(0.0, 1.0);
+    final h = (low + (high - low) * v) * 16;
+    return Container(
+      width: 3,
+      height: h,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(1.5),
+      ),
+    );
   }
 }
