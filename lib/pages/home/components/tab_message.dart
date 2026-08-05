@@ -65,6 +65,19 @@ class TabMessage extends GetView<MessageUserController> {
     );
   }
 
+  /// 最近一条消息预览：语音显示"[语音]"，文本截断显示，无消息回退到 mobile/userCode
+  String _lastMessagePreview(UserItem user) {
+    final type = user.lastMessageType ?? 'NORMAL';
+    if (type == 'VOICE' || type == 'AUDIO') {
+      return '[语音]';
+    }
+    final content = user.lastContent;
+    if (content == null || content.isEmpty) {
+      return user.mobile ?? user.userCode;
+    }
+    return content;
+  }
+
   /// 构建单个用户项
   Widget _buildUserItem(UserItem user) {
     return InkWell(
@@ -154,12 +167,31 @@ class TabMessage extends GetView<MessageUserController> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    user.mobile ?? user.userCode,
+                    _lastMessagePreview(user),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 12, color: Colors.grey),
                   ),
                 ],
               ),
             ),
+            // 未读消息红点
+            if ((user.unread ?? 0) > 0)
+              Container(
+                margin: const EdgeInsets.only(right: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: Colors.red,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  user.unread! > 99 ? '99+' : '${user.unread}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 11,
+                  ),
+                ),
+              ),
             // 右侧箭头
             const Icon(Icons.chevron_right, color: Colors.grey, size: 20),
           ],

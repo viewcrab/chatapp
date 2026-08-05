@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:record/record.dart';
 import 'package:itv/api/common.api.dart';
+import 'package:itv/api/chat.api.dart';
 import 'package:itv/config/config.dart';
 import 'package:itv/controllers/auth_controller.dart';
 import 'package:itv/service/web_socket_service.dart';
@@ -159,6 +160,8 @@ class ChatController extends GetxController {
 
     _bindWebSocketListener();
     _loadHistoryIfNeeded();
+    // 进入聊天页即视为已读：批量标记该 peer 的未读消息
+    _markConversationRead();
   }
 
   @override
@@ -287,6 +290,18 @@ class ChatController extends GetxController {
     // 收到对方消息后滚动到底部
     if (!isSelf) {
       shouldScrollToBottom.value = true;
+      // 在当前聊天页收到对方新消息，立即标记已读（避免未读数不准）
+      _markConversationRead();
+    }
+  }
+
+  /// 批量标记与 peerUserId 的未读消息为已读
+  Future<void> _markConversationRead() async {
+    if (peerUserId.isEmpty) return;
+    try {
+      await ChatApi.markConversationRead(peerUserId);
+    } catch (e) {
+      debugPrint('[Chat] 标记已读失败: $e');
     }
   }
 

@@ -6,6 +6,7 @@ import './components/tab.dart';
 import './components/my_app_view.dart';  // 导入 MyAppView
 import './components/my_view.dart';
 import './components/tab_message.dart';
+import './components/tab_contacts.dart';
 import './components/mini_program_pull_down.dart';
 
 class HomePage extends GetView<HomeController> {
@@ -33,15 +34,18 @@ class HomePage extends GetView<HomeController> {
                         ? const NeverScrollableScrollPhysics()
                         : null,
                     children: [
-                      // Tab 1: 消息 - 用户列表（在线用户优先）
+                      // Tab 1: 消息 - 最近对话人列表
                       const TabMessage(),
 
-                      // Tab 2: MyApp - 使用 ValueKey 方式
+                      // Tab 2: 通讯录 - 全量用户分页 + 搜索
+                      const TabContacts(),
+
+                      // Tab 3: MyApp - 使用 ValueKey 方式
                       MyAppView(
                         key: ValueKey('myapp_${controller.appVersion.value}'),
                       ),
 
-                      // Tab 3: My
+                      // Tab 4: My
                       MyView(),
                     ],
                   ),

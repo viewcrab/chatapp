@@ -7,7 +7,8 @@ import 'package:itv/global/page.dart';
 import 'package:itv/pages/home/components/my_app_controller.dart';
 import 'package:itv/service/web_socket_service.dart';
 
-class HomeController extends GetxController with GetTickerProviderStateMixin {
+class HomeController extends GetxController
+    with GetTickerProviderStateMixin, WidgetsBindingObserver {
   // 响应式状态
   var activeTabIndex = 0.obs;
   var refreshNum = 0.obs;
@@ -23,6 +24,7 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
   // Tab数据
   var tabs = <Map<String, dynamic>>[
     {'icon': 0xe98d, 'label': 'message', 'sum': 0},
+    {'icon': 0xe6a3, 'label': 'contacts', 'sum': 0},
     {'icon': 0xe62c, 'label': 'myapp', 'sum': 0},
     {'icon': 0xe602, 'label': 'my', 'sum': 0},
   ].obs;
@@ -39,8 +41,10 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
   @override
   void onInit() {
     super.onInit();
+    // 注册 App 生命周期监听：退出/后台时发离线通知
+    WidgetsBinding.instance.addObserver(this);
     // 初始化TabController
-    tabController = TabController(length: 3, vsync: this);
+    tabController = TabController(length: 4, vsync: this);
 
     tabController.addListener(_handleTabChange);
     tabController.animation?.addListener(_tabAnimation);
@@ -62,7 +66,26 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // App 进入后台或退出：发离线通知 + 断开 WebSocket
+    // 后端 handleDisconnect 会自动移除 onlineUsers 并广播给其他用户
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached ||
+        state == AppLifecycleState.inactive) {
+      webSocketService.clearUserInfo();
+      webSocketService.close();
+    } else if (state == AppLifecycleState.resumed) {
+      // App 恢复前台：重连 WebSocket（connect 内部会重新发 USER_INFO）
+      webSocketService.connect();
+    }
+  }
+
+  @override
   void onClose() {
+    WidgetsBinding.instance.removeObserver(this);
+    // 控制器销毁时发离线通知 + 断开 WebSocket
+    webSocketService.clearUserInfo();
+    webSocketService.close();
     tabController.removeListener(_handleTabChange);
     tabController.dispose();
     super.onClose();
@@ -145,6 +168,7 @@ class HomeController extends GetxController with GetTickerProviderStateMixin {
       // 更新数据
       tabs.value = [
         {'icon': 0xe98d, 'label': 'message', 'sum': num},
+        {'icon': 0xe6a3, 'label': 'contacts', 'sum': 0},
         {'icon': 0xe62c, 'label': 'myapp', 'sum': 0},
         {'icon': 0xe602, 'label': 'my', 'sum': 0},
       ];
