@@ -52,6 +52,9 @@ class _HomeTab extends State<HomeTab> {
     if(type == 'message') {
       return Text('message'.tr);
     }
+    if(type == 'contacts') {
+      return Text('contacts'.tr);
+    }
     if(type == 'myapp') {
       return Text('myapp'.tr);
     }
@@ -68,10 +71,13 @@ class _HomeTab extends State<HomeTab> {
         .map((entry) {
           final index = entry.key;
           final tab = entry.value;
-          IconData customIcon = IconData(
-            tab['icon'], // 图标对应的 Unicode 代码点
-            fontFamily: 'AppIcon',
-          );
+          // contacts 用 Material Icons 通讯录图标，其余用 AppIcon 字体
+          final IconData customIcon = tab['label'] == 'contacts'
+              ? Icons.contacts_rounded
+              : IconData(
+                  tab['icon'], // 图标对应的 Unicode 代码点
+                  fontFamily: 'AppIcon',
+                );
 
           return [
             Expanded(

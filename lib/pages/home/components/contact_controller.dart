@@ -81,25 +81,23 @@ class ContactController extends GetxController with GetTickerProviderStateMixin 
     }
 
     try {
+      final currentUser = Get.find<AuthController>().userInfo;
+      final currentId = currentUser?.id ?? '';
+
       final res = await UserApi.getUsers(
         page: _page,
         pageSize: _pageSize,
         keyword: _appliedKeyword.isEmpty ? null : _appliedKeyword,
+        excludeUserId: currentId.isEmpty ? null : currentId,
       );
       final data = res['data'];
       final list = data is Map ? data['list'] : null;
       final total = data is Map ? (data['total'] ?? 0) : 0;
 
       if (res['code'] == 200 && list != null) {
-        final currentUser = Get.find<AuthController>().userInfo;
-        final currentId = currentUser?.id ?? '';
-        final currentUserCode = currentUser?.userCode ?? '';
-
+        // 排除自身已由后端 excludeUserId 完成，前端不再二次过滤（total 更准确）
         final newItems = (list as List)
             .map((e) => UserItem.fromJson(e as Map<String, dynamic>))
-            .where((u) =>
-                (currentId.isEmpty || u.id != currentId) &&
-                (currentUserCode.isEmpty || u.userCode != currentUserCode))
             .toList();
 
         if (reset) {

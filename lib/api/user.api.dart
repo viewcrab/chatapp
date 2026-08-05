@@ -12,6 +12,7 @@ class UserApi {
     String? name,
     String? mobile,
     String? keyword,
+    String? excludeUserId,
   }) async {
     final response = await http.get(
       '/api/user/query',
@@ -22,6 +23,8 @@ class UserApi {
         if (name != null) 'name': name,
         if (mobile != null) 'mobile': mobile,
         if (keyword != null && keyword.isNotEmpty) 'keyword': keyword,
+        if (excludeUserId != null && excludeUserId.isNotEmpty)
+          'excludeUserId': excludeUserId,
       },
     );
     return response.data;

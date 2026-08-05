@@ -78,6 +78,26 @@ class TabMessage extends GetView<MessageUserController> {
     return content;
   }
 
+  /// 格式化最近消息时间：今天 HH:mm / 昨天 / 周X / M/D
+  String _formatLastTime(int? lastTime) {
+    if (lastTime == null || lastTime == 0) return '';
+    final dt = DateTime.fromMillisecondsSinceEpoch(lastTime * 1000);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final target = DateTime(dt.year, dt.month, dt.day);
+    final diffDays = today.difference(target).inDays;
+    if (diffDays == 0) {
+      return '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+    } else if (diffDays == 1) {
+      return '昨天';
+    } else if (diffDays < 7) {
+      const weekdays = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+      return weekdays[dt.weekday - 1];
+    } else {
+      return '${dt.month}/${dt.day}';
+    }
+  }
+
   /// 构建单个用户项
   Widget _buildUserItem(UserItem user) {
     return InkWell(
@@ -135,9 +155,13 @@ class TabMessage extends GetView<MessageUserController> {
                 children: [
                   Row(
                     children: [
-                      Text(
-                        user.name,
-                        style: FontStyle.largetTitle,
+                      Flexible(
+                        child: Text(
+                          user.name,
+                          style: FontStyle.largetTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                       if (user.isOnline) ...[
                         const SizedBox(width: 6),
@@ -163,6 +187,11 @@ class TabMessage extends GetView<MessageUserController> {
                           ),
                         ),
                       ],
+                      const SizedBox(width: 8),
+                      Text(
+                        _formatLastTime(user.lastTime),
+                        style: const TextStyle(fontSize: 11, color: Colors.grey),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 4),

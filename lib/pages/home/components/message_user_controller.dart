@@ -107,6 +107,9 @@ class MessageUserController extends GetxController {
   /// WebSocket 消息监听取消函数
   void Function()? _wsListenerUnsub;
 
+  /// 在线用户列表变化订阅（ever 返回的 Worker，onClose 时 dispose）
+  Worker? _onlineWorker;
+
   /// 在线用户数量
   int get onlineCount => sortedUsers.where((u) => u.isOnline).length;
 
@@ -115,13 +118,39 @@ class MessageUserController extends GetxController {
     super.onInit();
     fetchRecentConversations();
     _bindWebSocketListener();
+    _bindOnlineListener();
   }
 
   @override
   void onClose() {
     _wsListenerUnsub?.call();
     _wsListenerUnsub = null;
+    _onlineWorker?.dispose();
+    _onlineWorker = null;
     super.onClose();
+  }
+
+  /// 监听在线用户列表变化：实时更新 sortedUsers 里每个用户的 isOnline 标记
+  /// 后端在用户上/下线时会广播 ONLINE_USERS 事件，WebSocketService 更新 onLineUserList，
+  /// 这里同步更新列表标记，无需重新拉接口
+  void _bindOnlineListener() {
+    _onlineWorker = ever(webSocketService.onLineUserList,
+        (List<UserDetailItem> onlineUsers) {
+      final onlineIds = onlineUsers.map((u) => u.id).toSet();
+      bool changed = false;
+      for (int i = 0; i < sortedUsers.length; i++) {
+        final u = sortedUsers[i];
+        final shouldBeOnline = onlineIds.contains(u.id);
+        if (u.isOnline != shouldBeOnline) {
+          sortedUsers[i] = u.copyWith(isOnline: shouldBeOnline);
+          changed = true;
+        }
+      }
+      // changed 仅用于调试，RxList 会自动通知 UI
+      if (changed) {
+        debugPrint('[MsgTab] 在线状态更新: ${onlineIds.length} 人在线');
+      }
+    });
   }
 
   /// 监听 WebSocket 消息：收/发消息时实时置顶最近会话
@@ -160,7 +189,10 @@ class MessageUserController extends GetxController {
     final preview = msgType == 'VOICE' ? '[语音]' : content;
     final ts = (map['createTime'] as int?) ??
         (DateTime.now().millisecondsSinceEpoch ~/ 1000);
-    final senderName = map['senderName']?.toString() ?? '';
+    // 对端名字：自己发的消息取 receiverName，对方发的取 senderName
+    final peerName = isSelf
+        ? (map['receiverName']?.toString() ?? '')
+        : (map['senderName']?.toString() ?? '');
 
     final idx = sortedUsers.indexWhere((u) => u.id == peerId);
     if (idx >= 0) {
@@ -187,7 +219,7 @@ class MessageUserController extends GetxController {
         UserItem(
           id: peerId,
           userCode: '',
-          name: senderName,
+          name: peerName,
           nickname: null,
           mobile: null,
           avatar: null,
