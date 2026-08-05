@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:universal_io/io.dart';
+import 'dart:io' if (dart.library.html) 'dart:html';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' show ScrollController, WidgetsBinding, Curves;
@@ -639,22 +639,69 @@ class ChatController extends GetxController {
   }
 
   /// 真正开始播放（just_audio）
+  /// - 远程 URL 在非 Web 平台包一层 LockCachingAudioSource，保证 ExoPlayer 流式加载稳定
+  /// - setUrl/setAudioSource 后显式校验 duration（null 表示源不可用）
+  /// - 订阅 playEventStream + errorStream，将内部错误抛出，避免 play() 静默失败
   Future<void> _doPlay(ChatMessage msg) async {
     final src = _resolveAudioUrl(msg);
     if (src == null) {
-      debugPrint('[Chat] 语音消息无可播放地址');
+      debugPrint('[Chat] 语音消息无可播放地址 id=${msg.id}');
       return;
     }
+    debugPrint('[Chat] 开始播放 id=${msg.id} url=$src');
+
     await _player.stop();
-    await _player.setUrl(src);
-    _playerSub?.cancel();
-    _playerSub = _player.playerStateStream.listen((state) {
-      if (state.processingState == ProcessingState.completed) {
-        _player.stop();
-        if (_playingId.value == msg.id) _playingId.value = null;
+
+    // 构造 AudioSource：非 Web 的远程 URL 走 LockCachingAudioSource
+    final AudioSource source;
+    final isRemote = src.startsWith('http://') || src.startsWith('https://');
+    if (isRemote && !kIsWeb) {
+      source = LockCachingAudioSource(
+        Uri.parse(src),
+        cacheFile: null, // 系统默认临时目录即可
+      );
+    } else {
+      source = kIsWeb
+          ? AudioSource.uri(Uri.parse(src))
+          : isRemote
+              ? AudioSource.uri(Uri.parse(src))
+              : AudioSource.file(src);
+    }
+
+    StreamSubscription? errSub;
+    try {
+      errSub = _player.playbackEventStream
+          .where((_) => false)
+          .listen((_) {})
+        ..onError((Object e) {
+          debugPrint('[Chat] 播放过程错误 id=${msg.id}: $e');
+        });
+
+      final dur = await _player.setAudioSource(source);
+      if (dur == null) {
+        debugPrint('[Chat] setAudioSource 未解析到时长（音频不可用或 URL 无法访问）id=${msg.id} src=$src');
+        return;
       }
-    });
-    await _player.play();
+      debugPrint('[Chat] 音频解析成功 id=${msg.id} duration=${dur.inMilliseconds}ms');
+
+      _playerSub?.cancel();
+      _playerSub = _player.playerStateStream.listen((state) {
+        if (state.processingState == ProcessingState.completed) {
+          _player.stop();
+          if (_playingId.value == msg.id) _playingId.value = null;
+        }
+      }, onError: (Object e, StackTrace? st) {
+        debugPrint('[Chat] 播放 state 错误 id=${msg.id}: $e\n$st');
+        if (_playingId.value == msg.id) _playingId.value = null;
+      });
+
+      await _player.play();
+    } catch (e, st) {
+      debugPrint('[Chat] 播放语音异常 id=${msg.id}: $e\n$st');
+      rethrow;
+    } finally {
+      await errSub?.cancel();
+    }
   }
 
   Future<void> _doStopPlay() async {

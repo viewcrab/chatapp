@@ -71,13 +71,17 @@ dependencies:
   just_audio: ^0.9.43     # 语音播放
 
 dependency_overrides:
-  # record 5.2.1 自带联邦版本错位：record_linux 0.7.2（旧 hasPermission 签名、无 startStream）
-  # 与 record_web 1.3.0（新 hasPermission 带 {request}）需不同 platform_interface。
-  # 默认解析到 1.6.0 时 record_linux 因 hasPermission 缺 {request} 参数且未实现 startStream 而编译失败。
-  # 钉到 1.2.0：startStream 有默认实现、hasPermission 为旧签名——record_linux 直接匹配，
-  # record_web 多一个可选 {request} 参数属合法 widening 重写，两端均能编译。
-  # record 5.2.1 声明 ^1.2.0，所用 API 在 1.2.0 全部存在，兼容。
+  # record 5.2.1 联邦内部版本错位，无法用单一 platform_interface 版本满足全平台：
+  #   - record_linux 0.7.2：hasPermission(String) 旧签名、未实现 startStream
+  #     → 需 platform_interface ≤1.3.0（startStream 有默认实现、hasPermission 无 {request}）
+  #   - record_web 1.2.0+：用了 streamBufferSize 字段
+  #     → 需 platform_interface ≥1.4.0（1.4.0 才加 streamBufferSize，但同时把 startStream 改抽象 → linux 失败）
+  #   即 1.4.0 是分水岭：≤1.3.0 无 streamBufferSize（web 失败），≥1.4.0 startStream 抽象（linux 失败）。
+  # 解法：钉 platform_interface 1.2.0（linux/android/darwin/windows 都 OK）+ 降级 record_web 到 1.1.5
+  # （record 5.2.1 约束 ^1.1.5 的最低版，早于 streamBufferSize 引入，pubspec 要求 ^1.2.0，与 1.2.0 完美匹配）。
+  # record 7.x 联邦对齐但需 Dart 3.12+，当前 Dart 3.9.0 用不了。
   record_platform_interface: 1.2.0
+  record_web: 1.1.5
 
 dev_dependencies:
   flutter_test:
