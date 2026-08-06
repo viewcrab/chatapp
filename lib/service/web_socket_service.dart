@@ -10,13 +10,20 @@ class UserDetailItem {
   String userCode;
   String name;
   String? avatar;
-  // 根据实际需求添加其他字段
+  String? nickname;
+  String? mobile;
+  String? enabled;
+  int? createTime;
 
   UserDetailItem({
     required this.id,
     required this.userCode,
     required this.name,
     this.avatar,
+    this.nickname,
+    this.mobile,
+    this.enabled,
+    this.createTime,
   });
 
   Map<String, dynamic> toJson() => {
@@ -24,6 +31,10 @@ class UserDetailItem {
         'userCode': userCode,
         'name': name,
         'avatar': avatar,
+        'nickname': nickname,
+        'mobile': mobile,
+        'enabled': enabled,
+        'createTime': createTime,
       };
 
   factory UserDetailItem.fromJson(Map<String, dynamic> json) => UserDetailItem(
@@ -32,6 +43,12 @@ class UserDetailItem {
         name: (json['name'] ?? json['nickName'] ?? json['nickname'] ?? '')
             .toString(),
         avatar: json['avatar']?.toString(),
+        nickname: (json['nickname'] ?? json['nickName'])?.toString(),
+        mobile: json['mobile']?.toString(),
+        enabled: json['enabled']?.toString(),
+        createTime: json['createTime'] is int
+            ? json['createTime']
+            : int.tryParse(json['createTime']?.toString() ?? ''),
       );
 }
 

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'chat_controller.dart';
+import 'user_detail_page.dart';
 
 /// 聊天页面
 class ChatPage extends StatefulWidget {
@@ -45,6 +46,19 @@ class _ChatPageState extends State<ChatPage> {
           onPressed: () => Get.back(),
           icon: const Icon(Icons.arrow_back, color: Colors.white),
         ),
+        actions: [
+          IconButton(
+            onPressed: () {
+              Get.to(() => UserDetailPage(
+                    userId: controller.peerUserId,
+                    userName: controller.peerUserName,
+                  ));
+            },
+            icon: const Icon(Icons.more_horiz, color: Colors.white, size: 24),
+            tooltip: '查看更多',
+          ),
+          const SizedBox(width: 4),
+        ],
       ),
       body: Column(
         children: [
@@ -310,18 +324,20 @@ class _ChatPageState extends State<ChatPage> {
   }
 
   /// 文本输入框
+  /// 高度与“按住说话”框一致（单行 40），多行时增长到 100
   Widget _buildTextField() {
     return Container(
       constraints: const BoxConstraints(minHeight: 40, maxHeight: 100),
-      padding: const EdgeInsets.symmetric(horizontal: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         color: Colors.grey.shade100,
         borderRadius: BorderRadius.circular(20),
       ),
       child: TextField(
         controller: _textCtrl,
-        maxLines: 4,
+        maxLines: 5,
         minLines: 1,
+        style: const TextStyle(fontSize: 15, height: 1.4),
         textInputAction: TextInputAction.send,
         onSubmitted: (val) {
           if (val.trim().isNotEmpty) {
@@ -333,7 +349,7 @@ class _ChatPageState extends State<ChatPage> {
           hintText: '请输入消息...',
           border: InputBorder.none,
           isDense: true,
-          contentPadding: EdgeInsets.symmetric(vertical: 10),
+          contentPadding: EdgeInsets.symmetric(vertical: 8),
         ),
       ),
     );

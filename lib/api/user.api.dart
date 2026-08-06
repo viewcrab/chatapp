@@ -1,4 +1,5 @@
 import '../http/http.dart';
+import '../service/web_socket_service.dart';
 
 class UserApi {
   /// 获取用户列表（支持分页和搜索）
@@ -28,5 +29,19 @@ class UserApi {
       },
     );
     return response.data;
+  }
+
+  /// 获取用户详情
+  static Future<UserDetailItem> getUserDetail(String userId) async {
+    final response = await http.get(
+      '/api/user/detail',
+      queryParameters: {'id': userId},
+    );
+    final data = response.data is Map<String, dynamic>
+        ? response.data
+        : (response.data is Map && (response.data as Map).containsKey('data')
+            ? (response.data as Map)['data']
+            : response.data);
+    return UserDetailItem.fromJson(Map<String, dynamic>.from(data as Map));
   }
 }
