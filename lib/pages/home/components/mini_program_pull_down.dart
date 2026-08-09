@@ -73,6 +73,8 @@ class _MiniProgramPullDownState extends State<MiniProgramPullDown>
   }
 
   /// 处理滚动通知：检测顶部下拉与松手
+  /// 增加方向判断：水平滑动（如切换 TabBarView 页面）时忽略顶部下拉，
+  /// 只有明确向下滑才触发小程序抽屉。
   bool _onScroll(ScrollNotification notification) {
     // 动画进行中不响应
     if (_controller.isAnimating) return false;
@@ -82,6 +84,18 @@ class _MiniProgramPullDownState extends State<MiniProgramPullDown>
     // 1) 顶部下拉检测（ClampingScrollPhysics 持续产生 OverscrollNotification）
     if (notification is OverscrollNotification &&
         notification.overscroll < 0) {
+      // 方向判断：从 dragDetails.delta 判断用户主要滑动方向
+      // dx 为主 → 水平滑（切换 Tab），忽略下拉
+      // dy 为主 → 垂直滑（下拉抽屉），正常处理
+      final dragDetails = notification.dragDetails;
+      if (dragDetails != null) {
+        final dx = dragDetails.delta.dx.abs();
+        final dy = dragDetails.delta.dy.abs();
+        if (dx > dy) {
+          // 水平滑动占主导，不触发下拉抽屉
+          return false;
+        }
+      }
       _isPulling = true;
       _accumulatedPull += -notification.overscroll;
       final double damped = _applyDamping(_accumulatedPull);
