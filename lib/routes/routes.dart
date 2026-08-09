@@ -21,6 +21,7 @@ import 'package:itv/pages/user/info/user_info.dart';
 import 'package:itv/pages/user/code/user_code.dart';
 import 'package:itv/pages/user/setting/user_setting.dart';
 import 'package:itv/pages/chat/chat_page.dart';
+import 'package:itv/pages/ai_chat/ai_chat_page.dart';
 import 'package:itv/pages/call/call_page.dart';
 import 'package:itv/pages/call/call_controller.dart';
 import 'package:get/get.dart'; // 引入 GetX
@@ -120,6 +121,12 @@ final RouteList = [
   GetPage(
     name: '/chat',
     page: () => const ChatPage(),
+    transition: Transition.rightToLeft,
+  ),
+  // AI 助手对话页面
+  GetPage(
+    name: '/ai-chat',
+    page: () => const AiChatPage(),
     transition: Transition.rightToLeft,
   ),
   // 通话页面：arguments 由发起方传入 { receiverId, receiverName, callType, direction:'outgoing' }

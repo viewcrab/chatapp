@@ -5,8 +5,17 @@ import 'package:itv/pages/home/components/message_user_controller.dart'
     show UserItem;
 import 'package:itv/style/text_style.dart';
 
+/// AI 助手在通讯录列表中的占位条目（非真实用户，仅用于跳转 AI 聊天）
+class _AiAssistantItem {
+  const _AiAssistantItem();
+}
+
+/// 通讯录列表项类型：用户 或 AI 助手
+typedef ContactListItem = Object; // UserItem | _AiAssistantItem
+
 /// 通讯录 Tab
-/// - 顶部固定搜索框（防抖 300ms，单一关键字 OR 匹配 userCode/name/mobile）
+/// - 顶部固定 AI 助手头像（置顶，点击打开 AI 对话页面）
+/// - 搜索框（防抖 300ms，单一关键字 OR 匹配 userCode/name/mobile）
 /// - 列表分页滚动加载（pageSize=20），到底自动 loadMore
 /// - 列表项样式与 TabMessage 一致，方便用户认知
 class TabContacts extends GetView<ContactController> {
@@ -35,19 +44,23 @@ class TabContacts extends GetView<ContactController> {
           return const Center(child: CircularProgressIndicator());
         }
 
-        if (controller.users.isEmpty) {
+        // 构建列表项：AI 助手始终在最前面（置顶），后面跟随用户列表
+        final items = <ContactListItem>[
+          const _AiAssistantItem(),
+          ...controller.users,
+        ];
+
+        if (items.length == 1 && controller.users.isEmpty) {
+          // 只有 AI 助手项，无用户
           return ListView(
             physics: const ClampingScrollPhysics(
               parent: AlwaysScrollableScrollPhysics(),
             ),
-            children: const [
-              SizedBox(
-                height: 300,
+            children: [
+              _buildAiAssistantItem(),
+              const SizedBox(height: 300,
                 child: Center(
-                  child: Text(
-                    '暂无用户数据',
-                    style: TextStyle(color: Colors.grey),
-                  ),
+                  child: Text('暂无用户数据', style: TextStyle(color: Colors.grey)),
                 ),
               ),
             ],
@@ -55,7 +68,7 @@ class TabContacts extends GetView<ContactController> {
         }
 
         // +1 项用于底部 loading / "没有更多了" 提示
-        final itemCount = controller.users.length + 1;
+        final itemCount = items.length + 1;
 
         return ListView.builder(
           controller: controller.scrollController,
@@ -64,13 +77,76 @@ class TabContacts extends GetView<ContactController> {
           ),
           itemCount: itemCount,
           itemBuilder: (context, index) {
-            if (index < controller.users.length) {
-              return _buildUserItem(controller.users[index]);
+            if (index < items.length) {
+              final item = items[index];
+              if (item is _AiAssistantItem) {
+                return _buildAiAssistantItem();
+              }
+              return _buildUserItem(item as UserItem);
             }
             return _buildFooter();
           },
         );
       }),
+    );
+  }
+
+  /// 构建 AI 助手置顶条目（复刻 PC 端 AI 助手入口样式）
+  Widget _buildAiAssistantItem() {
+    return InkWell(
+      onTap: () => Get.toNamed('/ai-chat'),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: const BoxDecoration(
+          color: Color(0xfff0f7ff),
+          border: Border(
+            bottom: BorderSide(color: Color(0xffe0e8f0), width: 0.5),
+          ),
+        ),
+        child: Row(
+          children: [
+            // AI 头像
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xff1677ff), Color(0xff4096ff)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(Icons.smart_toy_outlined, color: Colors.white, size: 26),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Row(
+                    children: [
+                      Text('AI 助手', style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xff1f1f1f),
+                      )),
+                      SizedBox(width: 6),
+                      _AiBadge(),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '智能对话 · 账单统计',
+                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right, color: Colors.grey, size: 20),
+          ],
+        ),
+      ),
     );
   }
 
@@ -238,6 +314,28 @@ class TabContacts extends GetView<ContactController> {
             const Icon(Icons.chevron_right, color: Colors.grey, size: 20),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// AI 标识小标签
+class _AiBadge extends StatelessWidget {
+  const _AiBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xff1677ff), Color(0xff4096ff)],
+        ),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: const Text(
+        'AI',
+        style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: Colors.white),
       ),
     );
   }
