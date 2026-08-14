@@ -21,6 +21,7 @@ import 'package:itv/pages/user/info/user_info.dart';
 import 'package:itv/pages/user/code/user_code.dart';
 import 'package:itv/pages/user/setting/user_setting.dart';
 import 'package:itv/pages/chat/chat_page.dart';
+import 'package:itv/pages/chat/group_create_page.dart';
 import 'package:itv/pages/ai_chat/ai_chat_page.dart';
 import 'package:itv/pages/call/call_page.dart';
 import 'package:itv/pages/call/call_controller.dart';
@@ -118,9 +119,16 @@ final RouteList = [
     transition: Transition.zoom,
   ),
   // 聊天对话页面：arguments 需要传 { userId, userName, userCode }
+  //              群聊传 { groupId, groupName }
   GetPage(
     name: '/chat',
     page: () => const ChatPage(),
+    transition: Transition.rightToLeft,
+  ),
+  // 发起群聊页面
+  GetPage(
+    name: '/group-create',
+    page: () => const GroupCreatePage(),
     transition: Transition.rightToLeft,
   ),
   // AI 助手对话页面

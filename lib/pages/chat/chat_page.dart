@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'chat_controller.dart';
 import 'user_detail_page.dart';
+import 'group_info_page.dart';
 
 /// 聊天页面
 class ChatPage extends StatefulWidget {
@@ -36,7 +37,7 @@ class _ChatPageState extends State<ChatPage> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          controller.peerUserName,
+          controller.isGroup ? controller.groupName : controller.peerUserName,
           style: const TextStyle(color: Colors.white, fontSize: 18),
         ),
         backgroundColor: Colors.blue,
@@ -49,10 +50,17 @@ class _ChatPageState extends State<ChatPage> {
         actions: [
           IconButton(
             onPressed: () {
-              Get.to(() => UserDetailPage(
-                    userId: controller.peerUserId,
-                    userName: controller.peerUserName,
-                  ));
+              if (controller.isGroup) {
+                Get.to(() => GroupInfoPage(
+                      groupId: controller.groupId,
+                      groupName: controller.groupName,
+                    ));
+              } else {
+                Get.to(() => UserDetailPage(
+                      userId: controller.peerUserId,
+                      userName: controller.peerUserName,
+                    ));
+              }
             },
             icon: const Icon(Icons.more_horiz, color: Colors.white, size: 24),
             tooltip: '查看更多',
@@ -191,6 +199,15 @@ class _ChatPageState extends State<ChatPage> {
               crossAxisAlignment:
                   isSelf ? CrossAxisAlignment.end : CrossAxisAlignment.start,
               children: [
+                // 群聊时：非自己发的消息在气泡上方显示发送者昵称
+                if (controller.isGroup && !isSelf)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 4, bottom: 2),
+                    child: Text(
+                      msg.senderName.isNotEmpty ? msg.senderName : '成员',
+                      style: const TextStyle(fontSize: 11, color: Colors.grey),
+                    ),
+                  ),
                 _buildBubbleContent(msg, isSelf),
                 _buildBubbleFooter(msg),
               ],

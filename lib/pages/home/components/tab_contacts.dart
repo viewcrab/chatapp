@@ -34,6 +34,14 @@ class TabContacts extends GetView<ContactController> {
         backgroundColor: Colors.blue,
         elevation: 10,
         centerTitle: true,
+        actions: [
+          // 发起群聊入口
+          IconButton(
+            onPressed: () => Get.toNamed('/group-create'),
+            icon: const Icon(Icons.group_add, color: Colors.white),
+            tooltip: '发起群聊',
+          ),
+        ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(56),
           child: _buildSearchBar(),

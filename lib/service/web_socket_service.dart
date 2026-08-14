@@ -271,6 +271,33 @@ class WebSocketService extends GetxService {
     });
   }
 
+  // 发送群聊消息（chatType='group'，receiver/groupId 用群 id）
+  void sendGroupMessage(
+    String content,
+    String groupId, {
+    String messageType = 'text',
+    int? duration,
+    String? audioUrl,
+  }) {
+    final me = userInfo.value;
+    send('message', {
+      'type': 'CHAT_MESSAGE',
+      'chatType': 'group',
+      'groupId': groupId,
+      'content': content,
+      'receiver': groupId,
+      'sender': me?.id ?? authController.userInfo?.id ?? '',
+      'senderName': me?.name ??
+          authController.name ??
+          authController.nickName ??
+          authController.userInfo?.userCode ??
+          '',
+      'messageType': messageType,
+      if (duration != null) 'duration': duration,
+      if (audioUrl != null) 'audioUrl': audioUrl,
+    });
+  }
+
   // 获取聊天历史记录
   Future<dynamic> getChatHistory(
     String user1,

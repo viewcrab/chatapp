@@ -23,6 +23,9 @@ class UserItem {
   final int? lastTime; // 秒级时间戳
   final int? unread;
   final String? lastMessageType; // NORMAL / VOICE
+  // ↓ 会话类型与群聊字段
+  final String? chatType; // 'single' | 'group'
+  final int? memberCount; // 群成员数
 
   UserItem({
     required this.id,
@@ -36,6 +39,8 @@ class UserItem {
     this.lastTime,
     this.unread,
     this.lastMessageType,
+    this.chatType,
+    this.memberCount,
   });
 
   factory UserItem.fromJson(Map<String, dynamic> json) {
@@ -69,6 +74,10 @@ class UserItem {
           ? json['unread'] as int
           : int.tryParse(json['unread']?.toString() ?? '') ?? 0,
       lastMessageType: msgType,
+      chatType: json['chatType']?.toString(),
+      memberCount: json['memberCount'] is int
+          ? json['memberCount'] as int
+          : int.tryParse(json['memberCount']?.toString() ?? ''),
     );
   }
 
@@ -85,6 +94,8 @@ class UserItem {
       lastTime: lastTime,
       unread: unread,
       lastMessageType: lastMessageType,
+      chatType: chatType,
+      memberCount: memberCount,
     );
   }
 }
@@ -177,6 +188,13 @@ class MessageUserController extends GetxController {
   void _upsertConversation(Map<String, dynamic> map, {required bool isSelf}) {
     final currentUser = Get.find<AuthController>().userInfo;
     final myId = currentUser?.id ?? '';
+
+    // 群聊消息：会话 id 用 groupId
+    if (map['chatType']?.toString() == 'group') {
+      _upsertGroupConversation(map, myId: myId, isSelf: isSelf);
+      return;
+    }
+
     final sender = map['sender']?.toString() ?? '';
     final receiver = map['receiver']?.toString() ?? '';
     final peerId = sender == myId ? receiver : sender;
@@ -209,6 +227,8 @@ class MessageUserController extends GetxController {
         lastTime: ts,
         unread: isSelf ? existing.unread : (existing.unread ?? 0) + 1,
         lastMessageType: msgType,
+        chatType: existing.chatType,
+        memberCount: existing.memberCount,
       );
       sortedUsers.removeAt(idx);
       sortedUsers.insert(0, updated);
@@ -228,6 +248,64 @@ class MessageUserController extends GetxController {
           lastTime: ts,
           unread: isSelf ? 0 : 1,
           lastMessageType: msgType,
+        ),
+      );
+    }
+  }
+
+  /// 群聊会话实时更新（消息里不带群名，新条目用「群聊」占位，下次刷新修正）
+  void _upsertGroupConversation(
+    Map<String, dynamic> map, {
+    required String myId,
+    required bool isSelf,
+  }) {
+    final groupId = map['groupId']?.toString() ?? '';
+    if (groupId.isEmpty) return;
+
+    final content = map['content']?.toString() ?? '';
+    final msgType = (map['messageType']?.toString() == 'audio')
+        ? 'VOICE'
+        : 'NORMAL';
+    final preview = msgType == 'VOICE' ? '[语音]' : content;
+    final ts = (map['createTime'] as int?) ??
+        (DateTime.now().millisecondsSinceEpoch ~/ 1000);
+
+    final idx = sortedUsers.indexWhere((u) => u.id == groupId);
+    if (idx >= 0) {
+      final existing = sortedUsers[idx];
+      final updated = UserItem(
+        id: existing.id,
+        userCode: existing.userCode,
+        name: existing.name,
+        nickname: existing.nickname,
+        mobile: existing.mobile,
+        avatar: existing.avatar,
+        isOnline: existing.isOnline,
+        lastContent: preview,
+        lastTime: ts,
+        unread: isSelf ? existing.unread : (existing.unread ?? 0) + 1,
+        lastMessageType: msgType,
+        chatType: 'group',
+        memberCount: existing.memberCount,
+      );
+      sortedUsers.removeAt(idx);
+      sortedUsers.insert(0, updated);
+    } else {
+      sortedUsers.insert(
+        0,
+        UserItem(
+          id: groupId,
+          userCode: '',
+          name: '群聊',
+          nickname: null,
+          mobile: null,
+          avatar: null,
+          isOnline: false,
+          lastContent: preview,
+          lastTime: ts,
+          unread: isSelf ? 0 : 1,
+          lastMessageType: msgType,
+          chatType: 'group',
         ),
       );
     }
@@ -263,13 +341,20 @@ class MessageUserController extends GetxController {
     await fetchRecentConversations();
   }
 
-  /// 点击用户进入聊天
+  /// 点击用户进入聊天；群聊会话跳转带 groupId
   void openChat(UserItem user) {
-    Get.toNamed('/chat', arguments: {
-      'userId': user.id,
-      'userName': user.name,
-      'userCode': user.userCode,
-    });
+    if (user.chatType == 'group') {
+      Get.toNamed('/chat', arguments: {
+        'groupId': user.id,
+        'groupName': user.name,
+      });
+    } else {
+      Get.toNamed('/chat', arguments: {
+        'userId': user.id,
+        'userName': user.name,
+        'userCode': user.userCode,
+      });
+    }
   }
 }
 

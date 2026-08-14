@@ -58,14 +58,20 @@ class ChatController extends GetxController {
   final AuthController authController = Get.find<AuthController>();
   final time = (DateTime.now().millisecondsSinceEpoch ~/ 1000).toInt();
   // ==================== 对话对方信息（从路由 arguments 传入） ====================
-  late final String peerUserId;
-  late final String peerUserName;
-  late final String peerUserCode; // 仅用于日志展示，不参与消息收发
+  bool isGroup = false; // 是否群聊
+  String peerUserId = '';
+  String peerUserName = '';
+  String peerUserCode = ''; // 仅用于日志展示，不参与消息收发
+  String groupId = ''; // 群聊时有效
+  String groupName = ''; // 群聊时有效
 
   // ==================== 当前登录用户 ====================
   // 统一使用用户 id 作为 sender / receiver
   String get myUserId => authController.userInfo?.id ?? '';
   String get myUserName => authController.name ?? authController.nickName ?? '';
+
+  // 当前会话的目标 id：单聊=对方 userId，群聊=groupId
+  String get _targetId => isGroup ? groupId : peerUserId;
 
   // ==================== 响应式状态 ====================
   final RxList<ChatMessage> messages = <ChatMessage>[].obs;
@@ -130,13 +136,23 @@ class ChatController extends GetxController {
     if (_isInitialized) return;
     _isInitialized = true;
 
-    // 从路由 arguments 读取对方信息
+    // 从路由 arguments 读取对方信息；带 groupId 则为群聊
     final args = Get.arguments as Map<String, dynamic>? ?? {};
-    peerUserId = args['userId']?.toString() ?? '';
-    peerUserName = args['userName']?.toString() ?? '用户';
-    peerUserCode = args['userCode']?.toString() ?? '';
+    final gid = args['groupId']?.toString() ?? '';
+    isGroup = gid.isNotEmpty;
+    if (isGroup) {
+      groupId = gid;
+      groupName =
+          args['groupName']?.toString() ?? args['userName']?.toString() ?? '群聊';
+    } else {
+      peerUserId = args['userId']?.toString() ?? '';
+      peerUserName = args['userName']?.toString() ?? '用户';
+      peerUserCode = args['userCode']?.toString() ?? '';
+    }
 
-    debugPrint('[Chat] 与 $peerUserName 建立对话 userCode=$peerUserCode');
+    debugPrint(isGroup
+        ? '[Chat] 进入群聊 $groupName groupId=$groupId'
+        : '[Chat] 与 $peerUserName 建立对话 userCode=$peerUserCode');
 
     // 初始化滚动控制器
     scrollController = ScrollController();
@@ -217,8 +233,8 @@ class ChatController extends GetxController {
     final receiver = map['receiver']?.toString() ?? '';
     final content = map['content']?.toString() ?? '';
     final newId = map['id']?.toString();
-    // sender/receiver 统一用 id 匹配
-    final isPeerMsg = (sender == myUserId && receiver == peerUserId);
+    // sender/receiver 统一用 id 匹配（单聊=对方 id，群聊=群 id）
+    final isPeerMsg = (sender == myUserId && receiver == _targetId);
     if (!isPeerMsg) return;
 
     // 找到同一条（sender+receiver+content+sending=true），替换 id 并清除 sending
@@ -226,7 +242,7 @@ class ChatController extends GetxController {
         m.sending &&
         m.isSelf &&
         m.sender == myUserId &&
-        m.receiver == peerUserId &&
+        m.receiver == _targetId &&
         m.content == content);
     if (idx < 0) return;
     final old = messages[idx];
@@ -247,6 +263,12 @@ class ChatController extends GetxController {
 
   /// 处理对方发来的聊天消息；如果是我自己发的消息 echo（socket.io 广播回来），直接丢弃
   void _handleIncomingChat(Map<String, dynamic> map) {
+    // 群聊消息单独处理
+    if (map['chatType']?.toString() == 'group') {
+      _handleIncomingGroup(map);
+      return;
+    }
+
     final sender = map['sender']?.toString() ?? map['from']?.toString() ?? '';
     final receiver = map['receiver']?.toString() ?? map['to']?.toString() ?? '';
 
@@ -295,6 +317,43 @@ class ChatController extends GetxController {
     }
   }
 
+  /// 处理收到的群聊消息；如果是我自己发的 echo，交给 ACK 处理
+  void _handleIncomingGroup(Map<String, dynamic> map) {
+    final msgGroupId = map['groupId']?.toString() ?? '';
+    if (!isGroup || msgGroupId != groupId) return;
+
+    final sender = map['sender']?.toString() ?? '';
+    if (sender == myUserId) {
+      final newId = map['id']?.toString() ?? '';
+      if (newId.isNotEmpty && messages.any((m) => m.id == newId)) return;
+      _handleSendSuccess(map);
+      return;
+    }
+
+    final msgType = (map['messageType']?.toString() == 'audio')
+        ? ChatMessageType.audio
+        : ChatMessageType.text;
+
+    final msg = ChatMessage(
+      id: map['id']?.toString() ?? _genId(),
+      content: map['content']?.toString() ?? '',
+      type: msgType,
+      sender: sender,
+      receiver: msgGroupId,
+      senderName: map['senderName']?.toString() ?? '',
+      audioUrl: map['audioUrl']?.toString(),
+      duration: map['duration'] as int?,
+      timestamp: (map['createTime'] as int?) ??
+          (map['timestamp'] as int?) ??
+          (DateTime.now().millisecondsSinceEpoch ~/ 1000),
+      isSelf: false,
+    );
+
+    _appendMessage(msg);
+    shouldScrollToBottom.value = true;
+    _markGroupRead();
+  }
+
   /// 批量标记与 peerUserId 的未读消息为已读
   Future<void> _markConversationRead() async {
     if (peerUserId.isEmpty) return;
@@ -305,6 +364,16 @@ class ChatController extends GetxController {
     }
   }
 
+  /// 标记群聊已读
+  Future<void> _markGroupRead() async {
+    if (!isGroup || groupId.isEmpty) return;
+    try {
+      await ChatApi.markGroupRead(groupId);
+    } catch (e) {
+      debugPrint('[Chat] 群聊标记已读失败: $e');
+    }
+  }
+
   // ==================== 历史记录 ====================
 
   /// 带重试的历史记录拉取（参考 PC 端 fetchChatHistoryWithRetry）
@@ -312,6 +381,17 @@ class ChatController extends GetxController {
     required int retryCount,
   }) async {
     try {
+      if (isGroup) {
+        final res = await ChatApi.getGroupHistory(
+          groupId,
+          page: page.value,
+          pageSize: pageSize.value,
+          beforeTime: _oldestTime,
+        );
+        // ChatApi 返回 {code,message,data}，data 即历史对象
+        final data = res['data'];
+        return data is Map ? Map<String, dynamic>.from(data) : null;
+      }
       return await webSocketService.getChatHistory(
         myUserId,
         peerUserId,
@@ -333,8 +413,8 @@ class ChatController extends GetxController {
   /// 首屏加载历史记录
   Future<void> _loadHistoryIfNeeded() async {
     if (messages.isNotEmpty) return;
-    if (peerUserId.isEmpty || myUserId.isEmpty) {
-      debugPrint('[Chat] userId 缺失，跳过拉取历史');
+    if (_targetId.isEmpty || myUserId.isEmpty) {
+      debugPrint('[Chat] 会话 id 缺失，跳过拉取历史');
       return;
     }
     await loadHistory();
@@ -452,8 +532,8 @@ class ChatController extends GetxController {
   Future<void> sendText(String content) async {
     final text = content.trim();
     if (text.isEmpty) return;
-    if (peerUserId.isEmpty) {
-      Get.snackbar('提示', '对方 userId 为空，无法发送');
+    if (_targetId.isEmpty) {
+      Get.snackbar('提示', isGroup ? '群 id 为空，无法发送' : '对方 userId 为空，无法发送');
       return;
     }
 
@@ -462,7 +542,7 @@ class ChatController extends GetxController {
       content: text,
       type: ChatMessageType.text,
       sender: myUserId,
-      receiver: peerUserId,
+      receiver: _targetId,
       senderName: myUserName,
       timestamp: DateTime.now().millisecondsSinceEpoch ~/ 1000,
       isSelf: true,
@@ -473,8 +553,12 @@ class ChatController extends GetxController {
     shouldScrollToBottom.value = true;
 
     try {
-      // receiver 用对方用户 id
-      webSocketService.sendChatMessage(text, peerUserId, peerUserName);
+      // receiver 用对方用户 id / 群 id
+      if (isGroup) {
+        webSocketService.sendGroupMessage(text, groupId);
+      } else {
+        webSocketService.sendChatMessage(text, peerUserId, peerUserName);
+      }
       // 标记已发送（发送成功确认可选，这里只移除 sending）
       _updateMessageStatus(msg.id, sending: false);
     } catch (e) {
@@ -499,7 +583,7 @@ class ChatController extends GetxController {
   Future<bool> startRecording() async {
     if (isRecording.value) return false;
     if (!await requestMicPermission()) return false;
-    if (peerUserId.isEmpty) return false;
+    if (_targetId.isEmpty) return false;
 
     // 注意：不同平台需要不同的录音实现。
     // 这里使用占位——通过文件写入空文件作为录音路径，保证状态/逻辑正常。
@@ -555,7 +639,7 @@ class ChatController extends GetxController {
       content: path,
       type: ChatMessageType.audio,
       sender: myUserId,
-      receiver: peerUserId,
+      receiver: _targetId,
       senderName: myUserName,
       duration: duration,
       timestamp: DateTime.now().millisecondsSinceEpoch ~/ 1000,
@@ -571,14 +655,24 @@ class ChatController extends GetxController {
       // 2) 回填本地消息的 audioUrl/content，便于上传完成即可本地试听
       _updateMessageAudio(msg.id, audioUrl: audioUrl, content: audioUrl);
       // 3) 经 WebSocket 发送语音消息（messageType=audio + audioUrl + duration）
-      webSocketService.sendChatMessage(
-        audioUrl,
-        peerUserId,
-        peerUserName,
-        messageType: 'audio',
-        duration: duration,
-        audioUrl: audioUrl,
-      );
+      if (isGroup) {
+        webSocketService.sendGroupMessage(
+          audioUrl,
+          groupId,
+          messageType: 'audio',
+          duration: duration,
+          audioUrl: audioUrl,
+        );
+      } else {
+        webSocketService.sendChatMessage(
+          audioUrl,
+          peerUserId,
+          peerUserName,
+          messageType: 'audio',
+          duration: duration,
+          audioUrl: audioUrl,
+        );
+      }
       // 等服务端 CHAT_MESSAGE_SUCCESS 再置为发送成功，这里不提前置位
     } catch (e) {
       debugPrint('[Chat] 语音发送失败: $e');
