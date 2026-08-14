@@ -69,6 +69,7 @@ dependencies:
   flutter_webrtc: ^0.12.12
   record: ^5.1.3          # 语音录制（m4a/aac）
   just_audio: ^0.9.43     # 语音播放
+  fl_chart: ^0.70.2       # 图表渲染（AI 助手对话中替代 ECharts WebView）
 
 dependency_overrides:
   # record 5.2.1 联邦内部版本错位，无法用单一 platform_interface 版本满足全平台：
