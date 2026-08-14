@@ -228,14 +228,15 @@ class ChatController extends GetxController {
   }
 
   /// 处理自己发送消息的 ACK：把本地 sending 置为 false、用真实 DB id 替换临时 id
-  void _handleSendSuccess(Map<String, dynamic> map) {
+  /// 返回是否匹配到本设备的 pending 消息（false 表示消息来自其他设备，多端登录回显）
+  bool _handleSendSuccess(Map<String, dynamic> map) {
     final sender = map['sender']?.toString() ?? '';
     final receiver = map['receiver']?.toString() ?? '';
     final content = map['content']?.toString() ?? '';
     final newId = map['id']?.toString();
     // sender/receiver 统一用 id 匹配（单聊=对方 id，群聊=群 id）
     final isPeerMsg = (sender == myUserId && receiver == _targetId);
-    if (!isPeerMsg) return;
+    if (!isPeerMsg) return false;
 
     // 找到同一条（sender+receiver+content+sending=true），替换 id 并清除 sending
     final idx = messages.lastIndexWhere((m) =>
@@ -244,7 +245,7 @@ class ChatController extends GetxController {
         m.sender == myUserId &&
         m.receiver == _targetId &&
         m.content == content);
-    if (idx < 0) return;
+    if (idx < 0) return false;
     final old = messages[idx];
     messages[idx] = ChatMessage(
       id: newId ?? old.id,
@@ -259,6 +260,7 @@ class ChatController extends GetxController {
       isSelf: true,
       sending: false,
     );
+    return true;
   }
 
   /// 处理对方发来的聊天消息；如果是我自己发的消息 echo（socket.io 广播回来），直接丢弃
@@ -277,12 +279,31 @@ class ChatController extends GetxController {
         (sender == myUserId && receiver == peerUserId);
     if (!isPeerMsg) return;
 
-    // 如果是自己发的消息的 echo（通常由 CHAT_MESSAGE_SUCCESS 来确认），直接跳过，不要重复渲染
+    // 如果是自己发的消息的 echo（通常由 CHAT_MESSAGE_SUCCESS 来确认）
     if (sender == myUserId) {
       final newId = map['id']?.toString() ?? '';
       if (newId.isNotEmpty && messages.any((m) => m.id == newId)) return;
-      // 否则 fallback：CHAT_MESSAGE_SUCCESS 可能没收到，补一个"成功确认"
-      _handleSendSuccess(map);
+      // 先尝试匹配本设备 pending 消息（CHAT_MESSAGE_SUCCESS 可能没收到，补一次成功确认）
+      if (_handleSendSuccess(map)) return;
+      // 没有匹配到 pending：消息来自其他设备（多端登录），当作一条新的已发送消息加入
+      final msgType = (map['messageType']?.toString() == 'audio')
+          ? ChatMessageType.audio
+          : ChatMessageType.text;
+      _appendMessage(ChatMessage(
+        id: newId.isNotEmpty ? newId : _genId(),
+        content: map['content']?.toString() ?? '',
+        type: msgType,
+        sender: sender,
+        receiver: receiver,
+        senderName: myUserName,
+        audioUrl: map['audioUrl']?.toString(),
+        duration: map['duration'] as int?,
+        timestamp: (map['createTime'] as int?) ??
+            (map['timestamp'] as int?) ??
+            (DateTime.now().millisecondsSinceEpoch ~/ 1000),
+        isSelf: true,
+        sending: false,
+      ));
       return;
     }
 
@@ -326,7 +347,26 @@ class ChatController extends GetxController {
     if (sender == myUserId) {
       final newId = map['id']?.toString() ?? '';
       if (newId.isNotEmpty && messages.any((m) => m.id == newId)) return;
-      _handleSendSuccess(map);
+      // 先尝试匹配本设备 pending 消息；没匹配到说明来自其他设备，作为新消息加入
+      if (_handleSendSuccess(map)) return;
+      final msgType = (map['messageType']?.toString() == 'audio')
+          ? ChatMessageType.audio
+          : ChatMessageType.text;
+      _appendMessage(ChatMessage(
+        id: newId.isNotEmpty ? newId : _genId(),
+        content: map['content']?.toString() ?? '',
+        type: msgType,
+        sender: sender,
+        receiver: msgGroupId,
+        senderName: map['senderName']?.toString() ?? myUserName,
+        audioUrl: map['audioUrl']?.toString(),
+        duration: map['duration'] as int?,
+        timestamp: (map['createTime'] as int?) ??
+            (map['timestamp'] as int?) ??
+            (DateTime.now().millisecondsSinceEpoch ~/ 1000),
+        isSelf: true,
+        sending: false,
+      ));
       return;
     }
 
