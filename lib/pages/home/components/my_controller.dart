@@ -1,5 +1,9 @@
 // controllers/my_controller.dart
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:itv/api/qr_login.api.dart';
 import 'package:itv/controllers/auth_controller.dart';
 import 'package:itv/global/global.dart';
 
@@ -27,7 +31,69 @@ class MyController extends GetxController {
   void goToScanner() {
     Get.toNamed('/scanner');
   }
-  
+
+  /// 扫码登录电脑端：打开扫码页 → 识别 pcLogin 二维码 → 标记已扫码 → 确认后登录 PC
+  Future<void> goScanLogin() async {
+    final raw = await Get.toNamed('/scanner');
+    if (raw == null || raw is! String) return;
+
+    Map<String, dynamic> data;
+    try {
+      data = jsonDecode(raw);
+    } catch (_) {
+      _showTip('非登录二维码');
+      return;
+    }
+
+    if (data['type'] != 'pcLogin') {
+      _showTip('非登录二维码');
+      return;
+    }
+    final ticket = data['ticket']?.toString();
+    if (ticket == null || ticket.isEmpty) {
+      _showTip('二维码无效');
+      return;
+    }
+
+    // 标记已扫码，让 PC 端显示「已扫码，请在手机上确认」
+    try {
+      await QrLoginApi.scan(ticket);
+    } catch (e) {
+      _showTip('扫码失败：$e');
+      return;
+    }
+
+    // 弹确认框
+    Get.defaultDialog(
+      title: '扫码登录',
+      middleText: '确认登录到电脑端？',
+      textConfirm: '确认登录',
+      textCancel: '取消',
+      confirmTextColor: Colors.white,
+      onConfirm: () => _confirmLogin(ticket),
+    );
+  }
+
+  Future<void> _confirmLogin(String ticket) async {
+    Get.back(); // 先关掉确认框
+    try {
+      await QrLoginApi.confirm(ticket);
+      _showTip('已登录电脑端');
+    } catch (e) {
+      _showTip('登录失败：$e');
+    }
+  }
+
+  void _showTip(String msg) {
+    Get.snackbar(
+      '提示',
+      msg,
+      backgroundColor: Colors.blue,
+      colorText: Colors.white,
+      snackPosition: SnackPosition.BOTTOM,
+    );
+  }
+
   // 跳转到用户信息
   void goToUserInfo() {
     Get.toNamed('/user/info');

@@ -117,4 +117,6 @@ flutter run -d chrome --web-port=9000
 # 运行在 Edge 浏览器
 flutter run -d edge
 
+# 打包
+flutter build apk --release
 ```

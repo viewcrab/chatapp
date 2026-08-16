@@ -113,10 +113,8 @@ class _ScannerPageState extends State<ScannerPage> with WidgetsBindingObserver {
     if (barcodes.isNotEmpty) {
       final barcode = barcodes.first;
       if (barcode.rawValue != null) {
-        // setState(() {
-        //   _scanResult = barcode.rawValue;
-        //   _isScanning = false;
-        // });
+        // 立即置 false，避免 onDetect 在页面 pop 前重复回调触发多次 Get.back
+        _isScanning = false;
         _controller.stop();
         Get.back(result: barcode.rawValue);
       }

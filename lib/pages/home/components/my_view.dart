@@ -3,8 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:itv/components/click_link.dart';
 import 'package:itv/pages/home/components/my_controller.dart';
-import 'package:itv/global/global.dart';
-import 'package:itv/pages/home/components/my_controller.dart';
 
 class MyView extends GetView<MyController> {
   final bool version;
@@ -57,6 +55,21 @@ class MyView extends GetView<MyController> {
                   backgroundColor: Colors.white,
                   icon: 0xe605,
                   onTap: controller.goToUserCode,
+                ),
+                const Divider(
+                  height: 1,
+                  thickness: 1,
+                  color: Color(0xFFEEEEEE),
+                ),
+                ClickLink(
+                  title: '扫码登录电脑',
+                  backgroundColor: Colors.white,
+                  leftIcon: const Icon(
+                    Icons.qr_code_scanner,
+                    size: 28,
+                    color: Colors.grey,
+                  ),
+                  onTap: controller.goScanLogin,
                 ),
                 const Divider(
                   height: 1,
