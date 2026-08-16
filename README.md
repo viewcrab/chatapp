@@ -118,5 +118,5 @@ flutter run -d chrome --web-port=9000
 flutter run -d edge
 
 # 打包
-flutter build apk --release
+flutter build apk --release --no-tree-shake-icons
 ```
