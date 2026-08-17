@@ -5,6 +5,7 @@ import 'package:itv/http/http.dart';
 
 /// AI 助手对话 API（流式）
 /// 后端返回 text/plain 纯文本流（配合 AI SDK v4）
+/// 地址走 http 的 baseUrl（CONFIG['apiUrl']，即 nestjs:3000 代理）
 class AiApi {
   /// 流式对话：发送消息数组，返回文本块流
   /// [messages] 格式：[{role, parts: [{type, text}]}]
