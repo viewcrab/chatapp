@@ -13,7 +13,7 @@ const SOURCE_DIRS = [
 ];
 
 // 额外需要读取的根目录文件（包含环境变量文件）
-const ROOT_FILES_TO_INCLUDE = ['.env', '.env.production']; 
+const ROOT_FILES_TO_INCLUDE = ['.env', '.env.production', 'pubspec.yaml']; 
 const OUTPUT_FILE = path.join(__dirname, 'say/index.md');
 
 // 允许读取的代码文件后缀

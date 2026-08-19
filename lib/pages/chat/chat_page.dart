@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'chat_controller.dart';
 import 'user_detail_page.dart';
 import 'group_info_page.dart';
+import 'package:itv/components/network_banner.dart';
 
 /// 聊天页面
 class ChatPage extends StatefulWidget {
@@ -17,7 +18,6 @@ class ChatPage extends StatefulWidget {
 class _ChatPageState extends State<ChatPage> {
   late ChatController controller;
   final TextEditingController _textCtrl = TextEditingController();
-  // 输入模式：false=文本输入框，true=按住说话按钮
   bool _isVoiceMode = false;
 
   @override
@@ -70,8 +70,12 @@ class _ChatPageState extends State<ChatPage> {
       ),
       body: Column(
         children: [
+          // ==== 重连中指示器 ====
+          const ReconnectingIndicator(),
+          
           // 消息列表
           Expanded(child: _buildMessageList()),
+          
           // 输入栏
           _buildInputBar(context),
         ],
@@ -86,7 +90,6 @@ class _ChatPageState extends State<ChatPage> {
       final list = controller.messages;
       return NotificationListener<ScrollNotification>(
         onNotification: (notification) {
-          // 参考PC端：scrollTop < 50 触发加载（不必完全滚到顶，体验更流畅）
           if (notification is ScrollUpdateNotification ||
               notification is OverscrollNotification) {
             final metrics = notification.metrics;
@@ -101,13 +104,11 @@ class _ChatPageState extends State<ChatPage> {
         child: list.isEmpty
             ? _buildEmpty()
             : ListView.builder(
-                // 绑定 controller 管理的 ScrollController
                 controller: controller.scrollController,
                 reverse: false,
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 itemCount: list.length + 1,
                 itemBuilder: (ctx, idx) {
-                  // 第一个位置放"加载历史"的指示器
                   if (idx == 0) {
                     return _buildLoadingHeader();
                   }
@@ -122,7 +123,6 @@ class _ChatPageState extends State<ChatPage> {
   Widget _buildEmpty() {
     return Center(
       child: Obx(() {
-        // 加载失败：显示重试按钮
         if (controller.loadError.value) {
           return Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -149,7 +149,6 @@ class _ChatPageState extends State<ChatPage> {
 
   Widget _buildLoadingHeader() {
     return Obx(() {
-      // 加载失败：顶部显示重试
       if (controller.loadError.value) {
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
@@ -199,7 +198,6 @@ class _ChatPageState extends State<ChatPage> {
               crossAxisAlignment:
                   isSelf ? CrossAxisAlignment.end : CrossAxisAlignment.start,
               children: [
-                // 群聊时：非自己发的消息在气泡上方显示发送者昵称
                 if (controller.isGroup && !isSelf)
                   Padding(
                     padding: const EdgeInsets.only(left: 4, bottom: 2),
@@ -295,10 +293,6 @@ class _ChatPageState extends State<ChatPage> {
 
   // ==================== 输入栏 ====================
 
-  /// 新布局（微信风格）：
-  ///   [ 文本框 / 按住说话 ]  [ 语音/键盘切换 ]  [ + 号 ]
-  /// - +号在右边（点击弹出视频/语音通话菜单）
-  /// - 右边只放一个切换输入框和语音的按钮（无发送按钮，文本走键盘"发送"键提交）
   Widget _buildInputBar(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
@@ -311,16 +305,12 @@ class _ChatPageState extends State<ChatPage> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            // 切换按钮：语音模式 → 显示键盘图标；文本模式 → 显示语音图标
             _buildSwitchButton(),
             const SizedBox(width: 8),
-            // 中间：文本框 或 按住说话
             Expanded(
               child: _isVoiceMode ? _buildHoldToTalk() : _buildTextField(),
             ),
-            
             const SizedBox(width: 8),
-            // +号（最右）：点击弹出视频/语音通话菜单
             GestureDetector(
               onTap: _showCallMenu,
               child: Container(
@@ -340,8 +330,6 @@ class _ChatPageState extends State<ChatPage> {
     );
   }
 
-  /// 文本输入框
-  /// 高度与“按住说话”框一致（单行 40），多行时增长到 100
   Widget _buildTextField() {
     return Container(
       constraints: const BoxConstraints(minHeight: 40, maxHeight: 100),
@@ -372,7 +360,6 @@ class _ChatPageState extends State<ChatPage> {
     );
   }
 
-  /// 按住说话按钮（语音模式下显示）
   Widget _buildHoldToTalk() {
     return GestureDetector(
       onLongPressStart: (_) => controller.startRecording(),
@@ -399,7 +386,6 @@ class _ChatPageState extends State<ChatPage> {
     );
   }
 
-  /// 语音/键盘切换按钮
   Widget _buildSwitchButton() {
     return GestureDetector(
       onTap: () => setState(() => _isVoiceMode = !_isVoiceMode),
@@ -420,9 +406,6 @@ class _ChatPageState extends State<ChatPage> {
     );
   }
 
-  // ==================== 通话菜单 ====================
-
-  /// + 号点击：弹出底部菜单选「视频通话 / 语音通话」
   void _showCallMenu() {
     Get.bottomSheet(
       Container(
@@ -486,8 +469,6 @@ class _ChatPageState extends State<ChatPage> {
     });
   }
 
-  // ==================== 时间格式化 ====================
-
   String _formatTime(int timestamp) {
     final dt = DateTime.fromMillisecondsSinceEpoch(timestamp * 1000);
     final now = DateTime.now();
@@ -506,7 +487,7 @@ class _ChatPageState extends State<ChatPage> {
   }
 }
 
-/// 语音消息气泡：点击播放/暂停，播放中显示跳动均衡器动效
+/// 语音消息气泡
 class AudioBubble extends StatefulWidget {
   final ChatMessage msg;
   final Color fg;
@@ -568,7 +549,6 @@ class _AudioBubbleState extends State<AudioBubble>
               size: 20,
             ),
             const SizedBox(width: 6),
-            // 播放中显示均衡器动效；否则显示静态长度条
             playing
                 ? _Equalizer(animation: _anim, color: widget.fg)
                 : Container(
@@ -589,7 +569,6 @@ class _AudioBubbleState extends State<AudioBubble>
   }
 }
 
-/// 三根跳动竖条（播放指示）
 class _Equalizer extends AnimatedWidget {
   final Color color;
   const _Equalizer({required Animation<double> animation, required this.color})
@@ -615,7 +594,6 @@ class _Equalizer extends AnimatedWidget {
   }
 
   Widget _bar(double low, double high) {
-    // 0→1 周期里用正弦近似得到 0..1 的起伏，再映射到 [low, high]
     final t = (_progress.value * math.pi).abs();
     final v = (0.5 + 0.5 * math.sin(t * 2)).clamp(0.0, 1.0);
     final h = (low + (high - low) * v) * 16;
